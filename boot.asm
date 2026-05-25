@@ -30,7 +30,7 @@ start:
 
     mov dl, [boot_drive]
     mov ah, 0x02        ; BIOS read sectors
-    mov al, 10          ; number of sectors (your kernel size)
+    mov al, [kernel_sectors]
     mov ch, 0
     mov dh, 0
     mov cl, 2           ; sector 2 = first kernel sector
@@ -136,6 +136,8 @@ msg_boot     db "EditOS bootloader running...", 0x0D, 0x0A, 0
 msg_load     db "Loading kernel...", 0x0D, 0x0A, 0
 msg_ok       db "Kernel loaded.", 0x0D, 0x0A, 0
 msg_disk_err db "Disk read error!", 0
+
+kernel_sectors db 10    ; number of sectors to load
 
 boot_drive db 0
 
