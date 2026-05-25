@@ -7,12 +7,12 @@ if not exist build mkdir build
 echo Assembling bootloader...
 nasm -f bin boot.asm -o build/boot.bin
 
-echo Compiling all C files...
+echo Compiling all C files in src...
 set OBJFILES=
-for %%f in (*.c) do (
+for %%f in (src\*.c) do (
     echo Compiling %%f...
-    i686-elf-gcc -ffreestanding -m32 -c %%f -o build/%%~nf.o
-    set OBJFILES=!OBJFILES! build/%%~nf.o
+    i686-elf-gcc -ffreestanding -m32 -I include -c %%f -o build\%%~nf.o
+    set OBJFILES=!OBJFILES! build\%%~nf.o
 )
 
 echo Linking kernel...
@@ -25,6 +25,6 @@ echo Creating disk image...
 copy /b build\boot.bin + build\kernel.bin build\editos.img
 
 echo Running QEMU...
-qemu-system-i386 -fda build/editos.img
+qemu-system-i386 -drive file=build/editos.img,format=raw,if=floppy
 
 pause
