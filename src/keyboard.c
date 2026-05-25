@@ -22,42 +22,26 @@ static inline uint8_t keyboard_has_data() {
 
 char keyboard_getchar() {
     uint8_t scancode;
-    char c = 0;
 
-    // 1) Wait for a valid "make" (key press) scancode
-    while (1) {
-        if (!keyboard_has_data())
-            continue;
+    // Wait until keyboard has data
+    while (!(inb(0x64) & 1))
+        ;
 
-        scancode = inb(0x60);
+    scancode = inb(0x60);
 
-        // Ignore key releases
-        if (scancode & 0x80)
-            continue;
+    // Ignore key releases (break codes)
+    if (scancode & 0x80)
+        return 0;
 
-        // Ignore scancodes outside table
-        if (scancode >= 58)
-            continue;
+    // Ignore scancodes outside table
+    if (scancode >= 58)
+        return 0;
 
-        c = scancode_table[scancode];
+    char c = scancode_table[scancode];
 
-        // Ignore control chars except backspace/newline
-        if (c < 32 && c != '\b' && c != '\n')
-            continue;
-
-        break;
-    }
-
-    // 2) Wait for the key to be released to avoid auto‑repeat spam
-    while (1) {
-        if (!keyboard_has_data())
-            continue;
-
-        uint8_t rel = inb(0x60);
-
-        if ((rel & 0x80) && ((rel & 0x7F) == scancode))
-            break;
-    }
+    // Ignore control chars except backspace/newline
+    if (c < 32 && c != '\b' && c != '\n')
+        return 0;
 
     return c;
 }
