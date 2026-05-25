@@ -4,7 +4,7 @@
 
 __attribute__((section(".text.kernel_main")))
 void kernel_main(void) {
-    // Clear the screen and show a boot message
+    // Always clear and initialize the screen first
     screen_clear(0x0F);
     screen_print("EditOS kernel loaded!\n", 0x0F);
 
@@ -12,7 +12,7 @@ void kernel_main(void) {
     terminal_init();
     terminal_run();
 
-    // Fallback idle loop (should never reach here)
+    // Fallback idle loop (should never be reached)
     while (1) {
         __asm__ __volatile__("hlt");
     }
