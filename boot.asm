@@ -13,6 +13,20 @@ start:
     mov sp, 0x7C00
     sti
 
+    ; -------------------------
+    ; Clear VGA text buffer
+    ; -------------------------
+    mov ax, 0xB800
+    mov es, ax
+    xor di, di
+    mov ax, 0x0720          ; ' ' with light grey on black
+    mov cx, 80*25
+    rep stosw
+
+    ; Restore ES back to 0 for normal use
+    xor ax, ax
+    mov es, ax
+
     ; Save BIOS boot drive
     mov [boot_drive], dl
 

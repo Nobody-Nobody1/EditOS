@@ -2,6 +2,7 @@
 #include "terminal.h"
 #include "screen.h"
 #include "keyboard.h"
+#include "commands.h"
 
 static char input_buffer[128];
 static int input_len = 0;
@@ -16,18 +17,16 @@ void terminal_run() {
         char c = keyboard_getchar();
 
         if (c == 0) {
-            continue; // ignore invalid or unsupported scancodes
+            continue; // ignore invalid scancodes or break codes
         }
 
-        // Handle Enter key
+        // ENTER key
         if (c == '\n') {
             input_buffer[input_len] = 0; // null-terminate
             screen_put('\n', 0x0F);
 
             if (input_len > 0) {
-                screen_print("You typed: ", 0x0F);
-                screen_print(input_buffer, 0x0F);
-                screen_put('\n', 0x0F);
+                execute_command(input_buffer);
             }
 
             input_len = 0;
@@ -35,11 +34,11 @@ void terminal_run() {
             continue;
         }
 
-        // Handle Backspace
+        // BACKSPACE key
         if (c == '\b') {
             if (input_len > 0) {
                 input_len--;
-                screen_put('\b', 0x0F); // screen.c handles erasing
+                screen_put('\b', 0x0F);
             }
             continue;
         }
