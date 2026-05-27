@@ -1,6 +1,7 @@
+
+#include <string.h>
 #include "commands.h"
 #include "screen.h"
-#include "string.h"
 
 void execute_command(const char* input) {
 

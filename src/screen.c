@@ -84,3 +84,7 @@ void screen_print(const char* msg, uint8_t color) {
         i++;
     }
 }
+
+void screen_putc(char c, uint8_t color) {
+    screen_put(c, color);
+}

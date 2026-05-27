@@ -1,0 +1,27 @@
+#pragma once
+#include <stdint.h>
+
+#define EDITFS_MAGIC "EDITFS\0\0"
+#define EDITFS_MAX_ENTRIES 48
+#define EDITFS_ENTRY_SIZE 64
+
+typedef struct {
+    char magic[8];
+    uint32_t version;
+    uint32_t max_entries;
+    uint32_t table_lba;
+    uint32_t data_start_lba;
+} __attribute__((packed)) FsHeader;
+
+typedef struct {
+    char name[32];
+    uint32_t start_lba;
+    uint32_t size_bytes;
+    uint8_t flags;
+    uint8_t reserved[15];
+} __attribute__((packed)) FsEntry;
+
+void filesystem_init(void);
+const FsEntry* filesystem_find(const char* name);
+int filesystem_read_file(const char* name, void* buffer, uint32_t max_size, uint32_t* out_size);
+const FsEntry* filesystem_get_entries(uint32_t* out_count);

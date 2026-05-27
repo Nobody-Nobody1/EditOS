@@ -12,4 +12,6 @@ void screen_put(char c, uint8_t color);
 // Print a null‑terminated string
 void screen_print(const char* msg, uint8_t color);
 
+void screen_putc(char c, uint8_t color);
+
 #endif

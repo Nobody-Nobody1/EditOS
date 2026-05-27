@@ -5,6 +5,11 @@ echo ============================
 echo   EditOS Build System
 echo ============================
 
+echo [0/6] Cleaning old build files...
+del /q build\*.o 2>nul
+del /q build\kernel.bin 2>nul
+del /q build\kernel.elf 2>nul
+
 echo.
 echo [1/6] Creating build directory...
 if not exist build mkdir build
@@ -44,7 +49,8 @@ echo ============================
 echo   Running EditOS in QEMU
 echo ============================
 
-qemu-system-i386 -drive file=disk.img,format=raw,if=floppy
+qemu-system-i386 -drive file=disk.img,format=raw,if=ide
+
 
 goto :end
 

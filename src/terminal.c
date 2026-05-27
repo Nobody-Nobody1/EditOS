@@ -1,46 +1,155 @@
 #include <stdint.h>
+#include <string.h>
+
 #include "terminal.h"
 #include "screen.h"
-#include "keyboard.h"
-#include "commands.h"
+#include "filesystem.h"
+#include "keyboard.h"   // <-- you MUST have this header
 
-static char input_buffer[128];
-static int input_len = 0;
+#define CAT_BUFFER_SIZE 4096
 
-void terminal_init() {
-    screen_print("\nEditOS Terminal Ready\n", 0x0F);
-    screen_print("> ", 0x0F);
+// -------------------------
+// Forward declarations
+// -------------------------
+static void cmd_help(void);
+static void cmd_ls(void);
+static void cmd_cat(const char* name);
+
+// -------------------------
+// Terminal init
+// -------------------------
+void terminal_init(void) {
+    screen_print("EditOS terminal ready. Type 'help'.\n", 0x0F);
 }
 
-void terminal_run() {
+// -------------------------
+// Main terminal loop
+// -------------------------
+void terminal_run(void) {
+    char line[128];
+
     while (1) {
-        char c = keyboard_getchar();
+        screen_print("> ", 0x0F);
 
-        if (c == 0)
+        terminal_readline(line, sizeof(line));
+
+        if (line[0] == '\0')
             continue;
 
-        if (c == '\n') {
-            input_buffer[input_len] = 0;
-            screen_put('\n', 0x0F);
-
-            execute_command(input_buffer);
-
-            input_len = 0;
-            screen_print("> ", 0x0F);
-            continue;
-        }
-
-        if (c == '\b') {
-            if (input_len > 0) {
-                input_len--;
-                screen_put('\b', 0x0F);
-            }
-            continue;
-        }
-
-        if (input_len < sizeof(input_buffer) - 1) {
-            input_buffer[input_len++] = c;
-            screen_put(c, 0x0F);
+        if (strcmp(line, "help") == 0) {
+            cmd_help();
+        } else if (strcmp(line, "ls") == 0) {
+            cmd_ls();
+        } else if (strncmp(line, "cat ", 4) == 0) {
+            cmd_cat(line + 4);
+        } else {
+            screen_print("Unknown command. Type 'help'.\n", 0x0F);
         }
     }
+}
+
+// -------------------------
+// Read a line of input
+// -------------------------
+void terminal_readline(char* buffer, int max) {
+    int i = 0;
+
+    while (1) {
+        char c = keyboard_getchar();   // <-- your keyboard driver
+
+        if (c == '\n' || c == '\r') {
+            screen_putc('\n', 0x0F);
+            buffer[i] = '\0';
+            return;
+        }
+
+        if (i < max - 1) {
+            buffer[i++] = c;
+            screen_putc(c, 0x0F);
+        }
+    }
+}
+
+// -------------------------
+// Print unsigned integer
+// -------------------------
+void terminal_print_uint(uint32_t n) {
+    char buf[12];
+    int i = 0;
+
+    if (n == 0) {
+        screen_putc('0', 0x0F);
+        return;
+    }
+
+    while (n > 0) {
+        buf[i++] = '0' + (n % 10);
+        n /= 10;
+    }
+
+    while (i--) {
+        screen_putc(buf[i], 0x0F);
+    }
+}
+
+// -------------------------
+// Commands
+// -------------------------
+static void cmd_help(void) {
+    screen_print("Commands:\n", 0x0F);
+    screen_print("  help        - show this help\n", 0x0F);
+    screen_print("  ls          - list files\n", 0x0F);
+    screen_print("  cat <file>  - show file contents\n", 0x0F);
+}
+
+static void cmd_ls(void) {
+    uint32_t count = 0;
+    const FsEntry* entries = filesystem_get_entries(&count);
+
+    if (!entries) {
+        screen_print("Filesystem not initialized.\n", 0x0F);
+        return;
+    }
+
+    for (uint32_t i = 0; i < count; i++) {
+        if (entries[i].flags == 0)
+            continue;
+
+        char name[33];
+        memcpy(name, entries[i].name, 32);
+        name[32] = '\0';
+
+        screen_print(name, 0x0F);
+        screen_print("  (", 0x0F);
+        terminal_print_uint(entries[i].size_bytes);
+        screen_print(" bytes)\n", 0x0F);
+    }
+}
+
+static void cmd_cat(const char* name) {
+    while (*name == ' ') name++;
+
+    if (*name == '\0') {
+        screen_print("Usage: cat <filename>\n", 0x0F);
+        return;
+    }
+
+    static uint8_t buffer[CAT_BUFFER_SIZE];
+    uint32_t size = 0;
+
+    int res = filesystem_read_file(name, buffer, CAT_BUFFER_SIZE, &size);
+    if (res == -1) {
+        screen_print("File not found.\n", 0x0F);
+        return;
+    } else if (res == -2) {
+        screen_print("File too large.\n", 0x0F);
+        return;
+    }
+
+    for (uint32_t i = 0; i < size; i++) {
+        char c = (char)buffer[i];
+        if (c == '\0') break;
+        screen_putc(c, 0x0F);
+    }
+    screen_putc('\n', 0x0F);
 }

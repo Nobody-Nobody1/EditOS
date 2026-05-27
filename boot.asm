@@ -83,7 +83,7 @@ init_pm:
 
     ; Jump to kernel at 0x00010000
     mov eax, 0x00010000
-    call eax
+    jmp eax
 
 hang:
     hlt
