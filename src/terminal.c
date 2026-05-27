@@ -16,25 +16,20 @@ void terminal_run() {
     while (1) {
         char c = keyboard_getchar();
 
-        if (c == 0) {
-            continue; // ignore invalid scancodes or break codes
-        }
+        if (c == 0)
+            continue;
 
-        // ENTER key
         if (c == '\n') {
-            input_buffer[input_len] = 0; // null-terminate
+            input_buffer[input_len] = 0;
             screen_put('\n', 0x0F);
 
-            if (input_len > 0) {
-                execute_command(input_buffer);
-            }
+            execute_command(input_buffer);
 
             input_len = 0;
             screen_print("> ", 0x0F);
             continue;
         }
 
-        // BACKSPACE key
         if (c == '\b') {
             if (input_len > 0) {
                 input_len--;
@@ -43,7 +38,6 @@ void terminal_run() {
             continue;
         }
 
-        // Normal printable character
         if (input_len < sizeof(input_buffer) - 1) {
             input_buffer[input_len++] = c;
             screen_put(c, 0x0F);
