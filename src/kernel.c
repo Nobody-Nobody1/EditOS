@@ -20,6 +20,7 @@ void kernel_main(void) {
     screen_print("Filesystem initialized.\n", 0x0F);
 
     screen_print("Starting terminal...\n", 0x0F);
+    screen_clear(0x0F);
     terminal_init();
     terminal_run();
 
