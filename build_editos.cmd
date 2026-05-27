@@ -1,30 +1,59 @@
 @echo off
 setlocal enabledelayedexpansion
 
-echo Creating build directory...
+echo ============================
+echo   EditOS Build System
+echo ============================
+
+echo.
+echo [1/6] Creating build directory...
 if not exist build mkdir build
 
-echo Assembling bootloader...
+echo.
+echo [2/6] Assembling bootloader...
 nasm -f bin boot.asm -o build/boot.bin
+if errorlevel 1 goto :error
 
-echo Compiling all C files in src...
+echo.
+echo [3/6] Compiling kernel C files...
 set OBJFILES=
 for %%f in (src\*.c) do (
     echo Compiling %%f...
     i686-elf-gcc -ffreestanding -m32 -I include -c %%f -o build\%%~nf.o
+    if errorlevel 1 goto :error
     set OBJFILES=!OBJFILES! build\%%~nf.o
 )
 
-echo Linking kernel...
+echo.
+echo [4/6] Linking kernel ELF...
 i686-elf-ld -m elf_i386 -T linker.ld -o build/kernel.elf !OBJFILES!
+if errorlevel 1 goto :error
 
-echo Converting to flat binary...
+echo.
+echo [5/6] Converting kernel to flat binary...
 i686-elf-objcopy -O binary build/kernel.elf build/kernel.bin
+if errorlevel 1 goto :error
 
-echo Creating disk image...
-copy /b build\boot.bin + build\kernel.bin build\editos.img
+echo.
+echo [6/6] Building disk image with filesystem...
+python build_disk.py
+if errorlevel 1 goto :error
 
-echo Running QEMU...
-qemu-system-i386 -drive file=build/editos.img,format=raw,if=floppy
+echo.
+echo ============================
+echo   Running EditOS in QEMU
+echo ============================
 
+qemu-system-i386 -drive file=disk.img,format=raw,if=floppy
+
+goto :end
+
+:error
+echo.
+echo Build failed. Check the error above.
+pause
+goto :end
+
+:end
+echo.
 pause
