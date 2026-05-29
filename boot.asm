@@ -151,7 +151,7 @@ msg_load     db "Loading kernel...", 0x0D, 0x0A, 0
 msg_ok       db "Kernel loaded.", 0x0D, 0x0A, 0
 msg_disk_err db "Disk read error!", 0
 
-kernel_sectors db 10    ; number of sectors to load
+kernel_sectors db 12    ; number of sectors to load
 
 boot_drive db 0
 
