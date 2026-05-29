@@ -12,6 +12,7 @@
 static FsHeader fs;
 static FsEntry  file_table[EDITFS_MAX_ENTRIES];
 static uint32_t next_free_sector = 0;
+uint32_t current_directory = 0;  // 0 = root
 
 // ----------------- helpers -----------------
 
@@ -83,11 +84,14 @@ void filesystem_init(void) {
 }
 
 const FsEntry* filesystem_find(const char* name) {
-    for (int i = 0; i < EDITFS_MAX_ENTRIES; i++) {
-        if (file_table[i].flags != 0 &&
-            strcmp(file_table[i].name, name) == 0) {
-            return &file_table[i];
-        }
+    uint32_t count;
+    FsEntry* entries = filesystem_get_entries(&count);
+
+    for (uint32_t i = 0; i < count; i++) {
+        if (entries[i].flags == 0) continue;
+        if (entries[i].parent_index != current_directory) continue;
+        if (strcmp(entries[i].name, name) == 0)
+            return &entries[i];
     }
     return NULL;
 }
@@ -196,15 +200,33 @@ int filesystem_delete(const char* name) {
 
 int filesystem_mkdir(const char* name) {
     FsEntry* entry = find_free_entry();
-    if (!entry)
-        return -1;
+    if (!entry) return -1;
 
     memset(entry->name, 0, sizeof(entry->name));
-    strncpy(entry->name, name, sizeof(entry->name) - 1);
+    strncpy(entry->name, name, sizeof(entry->name)-1);
 
     entry->flags = FS_FLAG_DIR;
-    entry->start_lba = 0;      // directories have no data yet
+    entry->start_lba = 0;
     entry->size_bytes = 0;
+    entry->parent_index = current_directory;
+
+    filesystem_write_table();
+    return 0;
+}
+
+int filesystem_is_dir(const char* name) {
+    const FsEntry* e = filesystem_find(name);
+    if (!e) return 0;
+    return (e->flags == FS_FLAG_DIR);
+}
+
+int filesystem_rename(const char* oldname, const char* newname) {
+    FsEntry* e = (FsEntry*) filesystem_find(oldname);
+    if (!e)
+        return -1;
+
+    memset(e->name, 0, sizeof(e->name));
+    strncpy(e->name, newname, sizeof(e->name) - 1);
 
     filesystem_write_table();
     return 0;

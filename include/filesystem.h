@@ -7,6 +7,7 @@
 
 #define FS_FLAG_FILE 1
 #define FS_FLAG_DIR  2
+#define ROOT_DIR 0
 
 
 #define EDITFS_TABLE_SECTORS 6
@@ -24,8 +25,11 @@ typedef struct {
     uint32_t start_lba;
     uint32_t size_bytes;
     uint8_t flags;
-    uint8_t reserved[15];
+    uint32_t parent_index;
+    uint8_t reserved[11];
 } __attribute__((packed)) FsEntry;
+
+extern uint32_t current_directory;   // index in file table
 
 void filesystem_init(void);
 const FsEntry* filesystem_find(const char* name);
@@ -35,3 +39,5 @@ int filesystem_create(const char* name, const char* text);
 int filesystem_delete(const char* name);
 void filesystem_write_table(void);
 int filesystem_mkdir(const char* name);
+int filesystem_rename(const char* oldname, const char* newname);
+int filesystem_is_dir(const char* name);
