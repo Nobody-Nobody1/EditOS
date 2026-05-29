@@ -1,4 +1,5 @@
 #include <stdint.h>
+#include <stddef.h>
 
 // ---------------------------------------------------------
 // strlen
@@ -109,4 +110,13 @@ int memcmp(const void* a, const void* b, uint32_t n) {
     }
 
     return 0;
+}
+
+char* strchr(const char* s, int c) {
+    while (*s) {
+        if (*s == (char)c)
+            return (char*)s;
+        s++;
+    }
+    return NULL;
 }

@@ -12,3 +12,4 @@ void* memcpy(void* dest, const void* src, uint32_t n);
 void* memset(void* dest, int value, uint32_t n);
 void* memmove(void* dest, const void* src, uint32_t n);
 int memcmp(const void* a, const void* b, uint32_t n);
+char* strchr(const char* s, int c);

@@ -127,7 +127,7 @@ int filesystem_create(const char* name, const char* text) {
 
     // DEBUG: print where we are about to write
     screen_print("Writing file at LBA: ", 0x0F);
-    terminal_print_uint(fs.data_start_lba + next_free_sector);
+    screen_print_uint(fs.data_start_lba + next_free_sector);
     screen_print("\n", 0x0F);
 
 

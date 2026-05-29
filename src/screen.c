@@ -88,3 +88,37 @@ void screen_print(const char* msg, uint8_t color) {
 void screen_putc(char c, uint8_t color) {
     screen_put(c, color);
 }
+
+void screen_backspace(void) {
+    // Move cursor left
+    if (cursor_x > 0) {
+        cursor_x--;
+    } else {
+        return; // nothing to erase
+    }
+
+    // Replace character with space
+    screen_putc(' ', 0x0F);
+
+    // Move cursor back again
+    cursor_x--;
+    move_cursor();
+}
+
+void screen_print_uint(uint32_t n) {
+    char buf[16];
+    int i = 0;
+
+    if (n == 0) {
+        screen_putc('0', 0x0F);
+        return;
+    }
+
+    while (n > 0 && i < 15) {
+        buf[i++] = '0' + (n % 10);
+        n /= 10;
+    }
+
+    while (i--)
+        screen_putc(buf[i], 0x0F);
+}
