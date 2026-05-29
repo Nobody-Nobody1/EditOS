@@ -6,6 +6,7 @@
 
 ## Debugging files, could be used for automation
 - Run build_editos.cmd to run the build script
+- build_disk.py creates the disk.img file by adding the boot.bin file and kernel.bin with sectors for files to exist
 - Run scan_project.py to find any repeat c code
 - Run addfile.py with a file argument to add a file to the filesystem manually, may get removed later when it's possible to delete and create files directly in the os
 - Run calc_sectors.py when you want to know how many sectors kernel.bin takes up
@@ -28,11 +29,6 @@
 - String.c has functions to replace the standard String.c file which isnt available due to the fact that it's being built for bare-metal hardware
 - Terminal.c has the functions to use a terminal interface, it handles both I/O and the command execution
 
-## Current state
-- Build script creates disk.img file and automatically runs it in qemu
-- Dynamic build file so manual editing of the build script for every c file is not required
-- Manual adding of files to the filesystem using addfile.py (not tested yet)
-
 ## Future Ideas for Implementation
 - creating files
 - deleting files
@@ -43,3 +39,4 @@
 - Possibly making a programming language to use
 - Possibly making a specific file extension
 - Adding a deletefile.py to delete files that add file.py adds
+- Creating a tool to make it possible to view the filesystem by uploading the disk.img itself
