@@ -1,150 +1,136 @@
-#include "filesystem.h"
-#include "string.h"   // for strcmp, memcpy, memset, strlen, memcmp
-#include "disk.h"     // disk_read_sectors(), disk_write_sectors()
+#include <stdint.h>
+#include <stddef.h>
+#include <string.h>
+
 #include "screen.h"
+#include "disk.h"
+#include "filesystem.h"
 
-#define FS_HEADER_LBA     13
-#define FS_TABLE_SECTORS  6
-#define FS_TABLE_BYTES    (FS_TABLE_SECTORS * 512)
+#define SECTOR_SIZE 512
 
-// Max file data buffer we support for create (in bytes)
-// 4096 = 8 sectors of 512 bytes
-#define FS_CREATE_MAX_DATA 4096
+static FsHeader fs;
+static FsEntry  file_table[EDITFS_MAX_ENTRIES];
+static uint32_t next_free_sector = 0;
 
-static FsHeader g_header;
-static FsEntry  g_entries[EDITFS_MAX_ENTRIES];
-static int      g_fs_ready = 0;
+// ----------------- helpers -----------------
 
-// Temp buffers for writes
-static uint8_t g_file_buffer[FS_CREATE_MAX_DATA];
-static uint8_t g_table_buffer[FS_TABLE_BYTES];
+static FsEntry* find_free_entry(void) {
+    for (int i = 0; i < EDITFS_MAX_ENTRIES; i++) {
+        if (file_table[i].flags == 0) {
+            return &file_table[i];
+        }
+    }
+    return NULL;
+}
+
+static void recompute_next_free(void) {
+    uint32_t max_end = fs.data_start_lba;
+
+    for (int i = 0; i < EDITFS_MAX_ENTRIES; i++) {
+        if (file_table[i].flags != 0) {
+            uint32_t start   = file_table[i].start_lba;
+            uint32_t size    = file_table[i].size_bytes;
+            uint32_t sectors = (size + SECTOR_SIZE - 1) / SECTOR_SIZE;
+            uint32_t end     = start + sectors;
+
+            if (end > max_end)
+                max_end = end;
+        }
+    }
+
+    next_free_sector = max_end - fs.data_start_lba;
+}
+
+// ----------------- API -----------------
 
 void filesystem_init(void) {
     // Read header
-    screen_print("fs: before disk_read\n", 0x0F);
-    disk_read_sectors(FS_HEADER_LBA, 1, &g_header);
-    screen_print("fs: after disk_read\n", 0x0F);
+    disk_read_sectors(FS_HEADER_LBA, 1, &fs);
 
-    if (memcmp(g_header.magic, EDITFS_MAGIC, 8) != 0) {
-        g_fs_ready = 0;
+    if (memcmp(fs.magic, EDITFS_MAGIC, 8) != 0) {
+        screen_print("EDITFS: invalid magic\n", 0x0F);
         return;
     }
 
-    if (g_header.max_entries > EDITFS_MAX_ENTRIES) {
-        g_fs_ready = 0;
-        return;
-    }
+    // Read file table (fixed 6 sectors = 3072 bytes)
+    disk_read_sectors(fs.table_lba, EDITFS_TABLE_SECTORS, file_table);
 
-    // Read file table into g_entries
-    disk_read_sectors(g_header.table_lba, FS_TABLE_SECTORS, g_entries);
-    g_fs_ready = 1;
+    // Compute next free sector in data region
+    recompute_next_free();
+
+    screen_print("EDITFS: initialized\n", 0x0F);
 }
 
 const FsEntry* filesystem_find(const char* name) {
-    if (!g_fs_ready) return 0;
-
-    for (uint32_t i = 0; i < g_header.max_entries; i++) {
-        if (g_entries[i].flags == 0)
-            continue;
-
-        // names are up to 32 bytes, may not be null-terminated if full
-        char entry_name[33];
-        memcpy(entry_name, g_entries[i].name, 32);
-        entry_name[32] = '\0';
-
-        if (strcmp(entry_name, name) == 0) {
-            return &g_entries[i];
+    for (int i = 0; i < EDITFS_MAX_ENTRIES; i++) {
+        if (file_table[i].flags != 0 &&
+            strcmp(file_table[i].name, name) == 0) {
+            return &file_table[i];
         }
     }
-    return 0;
+    return NULL;
 }
 
 int filesystem_read_file(const char* name, void* buffer, uint32_t max_size, uint32_t* out_size) {
-    const FsEntry* e = filesystem_find(name);
-    if (!e) return -1;
+    const FsEntry* entry = filesystem_find(name);
+    if (!entry)
+        return -1;
 
-    if (e->size_bytes > max_size)
-        return -2;
+    uint32_t size = entry->size_bytes;
+    if (size > max_size)
+        size = max_size;
 
-    uint32_t sectors = (e->size_bytes + 511) / 512;
-    disk_read_sectors(e->start_lba, sectors, buffer);
+    uint32_t sectors = (entry->size_bytes + SECTOR_SIZE - 1) / SECTOR_SIZE;
+    disk_read_sectors(entry->start_lba, (uint8_t)sectors, buffer);
 
-    if (out_size) *out_size = e->size_bytes;
+    *out_size = size;
     return 0;
 }
 
 const FsEntry* filesystem_get_entries(uint32_t* out_count) {
-    if (!g_fs_ready) {
-        if (out_count) *out_count = 0;
-        return 0;
-    }
-
-    if (out_count) *out_count = g_header.max_entries;
-    return g_entries;
+    *out_count = EDITFS_MAX_ENTRIES;
+    return file_table;
 }
 
 int filesystem_create(const char* name, const char* text) {
-    if (!g_fs_ready)
+    FsEntry* entry = find_free_entry();
+    if (!entry) {
+        screen_print("EDITFS: no free entries\n", 0x0F);
         return -1;
+    }
 
-    // Find free entry
-    int index = -1;
-    for (uint32_t i = 0; i < g_header.max_entries; i++) {
-        if (g_entries[i].flags == 0) {
-            index = i;
-            break;
+    uint32_t size    = (uint32_t)strlen(text);
+    uint32_t sectors = (size + SECTOR_SIZE - 1) / SECTOR_SIZE;
+
+    entry->start_lba  = fs.data_start_lba + next_free_sector;
+    entry->size_bytes = size;
+    entry->flags      = 1;
+
+    memset(entry->name, 0, sizeof(entry->name));
+    strncpy(entry->name, name, sizeof(entry->name) - 1);
+
+    // Write file data sector by sector
+    const uint8_t* src = (const uint8_t*)text;
+    uint32_t remaining = size;
+
+    for (uint32_t s = 0; s < sectors; s++) {
+        uint8_t sector_buf[SECTOR_SIZE];
+        memset(sector_buf, 0, SECTOR_SIZE);
+
+        uint32_t chunk = remaining > SECTOR_SIZE ? SECTOR_SIZE : remaining;
+        if (chunk > 0) {
+            memcpy(sector_buf, src, chunk);
+            src       += chunk;
+            remaining -= chunk;
         }
-    }
-    if (index < 0)
-        return -2; // no free entries
 
-    uint32_t size    = strlen(text);
-    uint32_t sectors = (size + 511) / 512;
-    if (sectors == 0)
-        sectors = 1;
-
-    // Limit to what our static buffer can handle
-    if (sectors * 512 > FS_CREATE_MAX_DATA) {
-        // file too large for current simple implementation
-        return -3;
+        disk_write_sectors(entry->start_lba + s, 1, sector_buf);
     }
 
-    // Find next free LBA by scanning existing entries
-    uint32_t next_lba = g_header.data_start_lba;
-    for (uint32_t i = 0; i < g_header.max_entries; i++) {
-        if (g_entries[i].flags != 0) {
-            uint32_t end = g_entries[i].start_lba +
-                (g_entries[i].size_bytes + 511) / 512;
-            if (end > next_lba)
-                next_lba = end;
-        }
-    }
+    next_free_sector += sectors;
 
-    // Fill entry
-    FsEntry* e = &g_entries[index];
-    memset(e, 0, sizeof(FsEntry));
-
-    uint32_t name_len = strlen(name);
-    if (name_len > 32) name_len = 32;
-    memcpy(e->name, name, name_len);
-
-    e->size_bytes = size;
-    e->start_lba  = next_lba;
-    e->flags      = 1;
-
-    // Build full file data buffer (multi-sector, zero-padded)
-    uint32_t total_bytes = sectors * 512;
-    memset(g_file_buffer, 0, total_bytes);
-    memcpy(g_file_buffer, text, size);
-
-    // Write file data
-    disk_write_sectors(next_lba, sectors, g_file_buffer);
-
-    // Build padded table buffer and write it
-    memset(g_table_buffer, 0, FS_TABLE_BYTES);
-    memcpy(g_table_buffer, g_entries, g_header.max_entries * sizeof(FsEntry));
-
-    disk_write_sectors(g_header.table_lba, FS_TABLE_SECTORS, g_table_buffer);
-
+    // Write updated file table back to disk
+    disk_write_sectors(fs.table_lba, EDITFS_TABLE_SECTORS, file_table);
+    
     return 0;
 }

@@ -16,7 +16,7 @@ if not exist build mkdir build
 
 echo.
 echo [2/6] Assembling bootloader...
-nasm -f bin boot.asm -o build/boot.bin
+nasm -f bin boot.asm -o build/boot.bin -l build/boot.lst
 if errorlevel 1 goto :error
 
 echo.

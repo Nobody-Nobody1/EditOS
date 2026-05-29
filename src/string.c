@@ -53,3 +53,16 @@ int strncmp(const char* a, const char* b, uint32_t n) {
     }
     return 0;
 }
+
+#include <stdint.h>
+
+char* strncpy(char* dest, const char* src, uint32_t n) {
+    uint32_t i = 0;
+    for (; i < n && src[i] != '\0'; i++) {
+        dest[i] = src[i];
+    }
+    for (; i < n; i++) {
+        dest[i] = '\0';
+    }
+    return dest;
+}

@@ -44,6 +44,7 @@ void terminal_run(void) {
 
         } else if (strncmp(line, "cat ", 4) == 0) {
             cmd_cat(line + 4);
+
         } else if (strncmp(line, "create ", 7) == 0) {
             cmd_create(line + 7);
 
@@ -60,7 +61,7 @@ void terminal_readline(char* buffer, int max) {
     int i = 0;
 
     while (1) {
-        char c = keyboard_getchar();   // <-- your keyboard driver
+        char c = keyboard_getchar();
 
         if (c == '\n' || c == '\r') {
             screen_putc('\n', 0x0F);
@@ -133,9 +134,22 @@ static void cmd_ls(void) {
 }
 
 static void cmd_cat(const char* name) {
+    // Skip leading spaces
     while (*name == ' ') name++;
 
-    if (*name == '\0') {
+    // Copy into modifiable buffer
+    char fname[64];
+    strncpy(fname, name, 63);
+    fname[63] = '\0';
+
+    // Trim trailing whitespace
+    int len = strlen(fname);
+    while (len > 0 && (fname[len - 1] == ' ' || fname[len - 1] == '\n' || fname[len - 1] == '\r')) {
+        len--;
+    }
+    fname[len] = '\0';
+
+    if (fname[0] == '\0') {
         screen_print("Usage: cat <filename>\n", 0x0F);
         return;
     }
@@ -143,12 +157,9 @@ static void cmd_cat(const char* name) {
     static uint8_t buffer[CAT_BUFFER_SIZE];
     uint32_t size = 0;
 
-    int res = filesystem_read_file(name, buffer, CAT_BUFFER_SIZE, &size);
+    int res = filesystem_read_file(fname, buffer, CAT_BUFFER_SIZE, &size);
     if (res == -1) {
         screen_print("File not found.\n", 0x0F);
-        return;
-    } else if (res == -2) {
-        screen_print("File too large.\n", 0x0F);
         return;
     }
 
@@ -183,7 +194,7 @@ static void cmd_create(const char* args) {
         args++;
 
     // Remaining text is file content
-    memcpy(text, args, strlen(args) + 1);
+    strncpy(text, args, 255);
     text[255] = '\0';
 
     int res = filesystem_create(name, text);

@@ -5,6 +5,9 @@
 #define EDITFS_MAX_ENTRIES 48
 #define EDITFS_ENTRY_SIZE 64
 
+#define EDITFS_TABLE_SECTORS 6
+#define FS_HEADER_LBA 13
+
 typedef struct {
     char magic[8];
     uint32_t version;
