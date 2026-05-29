@@ -1,5 +1,15 @@
-#include "disk.h"
 #include <stdint.h>
+#include "disk.h"
+
+struct DiskAddressPacket {
+    uint8_t  size;
+    uint8_t  reserved;
+    uint16_t sectors;
+    uint16_t offset;
+    uint16_t segment;
+    uint32_t lba_low;
+    uint32_t lba_high;
+} __attribute__((packed));
 
 #define ATA_PRIMARY_IO      0x1F0
 #define ATA_PRIMARY_CTRL    0x3F6
@@ -26,6 +36,10 @@ static inline uint8_t inb(uint16_t port) {
 
 static inline void outb(uint16_t port, uint8_t val) {
     __asm__ volatile ("outb %0, %1" : : "a"(val), "Nd"(port));
+}
+
+static inline void outw(uint16_t port, uint16_t val) {
+    __asm__ volatile ("outw %0, %1" : : "a"(val), "Nd"(port));
 }
 
 static inline uint16_t inw(uint16_t port) {
@@ -64,6 +78,38 @@ void disk_read_sectors(uint32_t lba, uint8_t count, void* buffer) {
 
         for (int i = 0; i < 256; i++) {
             buf[i] = inw(ATA_PRIMARY_IO + ATA_REG_DATA);
+        }
+
+        buf += 256;
+    }
+}
+
+void disk_write_sectors(uint32_t lba, uint8_t count, const void* buffer) {
+    const uint16_t* buf = (const uint16_t*)buffer;
+
+    ata_wait_bsy();
+
+    // Select drive + LBA mode
+    outb(ATA_PRIMARY_IO + ATA_REG_HDDEVSEL, 0xE0 | ((lba >> 24) & 0x0F));
+
+    // Sector count
+    outb(ATA_PRIMARY_IO + ATA_REG_SECCOUNT0, (uint8_t)count);
+
+    // LBA low/mid/high
+    outb(ATA_PRIMARY_IO + ATA_REG_LBA0, (uint8_t)(lba));
+    outb(ATA_PRIMARY_IO + ATA_REG_LBA1, (uint8_t)(lba >> 8));
+    outb(ATA_PRIMARY_IO + ATA_REG_LBA2, (uint8_t)(lba >> 16));
+
+    // Write command
+    outb(ATA_PRIMARY_IO + ATA_REG_COMMAND, 0x30); // WRITE SECTORS
+
+    for (uint32_t s = 0; s < count; s++) {
+        ata_wait_bsy();
+        ata_wait_drq();
+
+        // Write 256 words (512 bytes)
+        for (int i = 0; i < 256; i++) {
+            outw(ATA_PRIMARY_IO + ATA_REG_DATA, buf[i]);
         }
 
         buf += 256;
