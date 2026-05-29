@@ -23,6 +23,64 @@ void terminal_init(void) {
 }
 
 // -------------------------
+// Sanitized readline
+// -------------------------
+void terminal_readline(char* buffer, int max) {
+    int i = 0;
+
+    while (1) {
+        char c = keyboard_getchar();
+
+        if (c == '\n' || c == '\r') {
+            screen_putc('\n', 0x0F);
+            break;
+        }
+
+        if (i < max - 1) {
+            buffer[i++] = c;
+            screen_putc(c, 0x0F);
+        }
+    }
+
+    buffer[i] = '\0';
+
+    // Trim trailing whitespace
+    while (i > 0 && (buffer[i - 1] == ' ' || buffer[i - 1] == '\t')) {
+        buffer[--i] = '\0';
+    }
+
+    // Trim leading whitespace
+    int start = 0;
+    while (buffer[start] == ' ' || buffer[start] == '\t')
+        start++;
+
+    if (start > 0)
+        memmove(buffer, buffer + start, strlen(buffer + start) + 1);
+}
+
+// -------------------------
+// Print unsigned integer
+// -------------------------
+void terminal_print_uint(uint32_t n) {
+    char buf[12];
+    int i = 0;
+
+    if (n == 0) {
+        screen_putc('0', 0x0F);
+        return;
+    }
+
+    while (n > 0) {
+        buf[i++] = '0' + (n % 10);
+        n /= 10;
+    }
+
+    while (i--) {
+        screen_putc(buf[i], 0x0F);
+    }
+}
+
+// -------------------------
 // Main terminal loop
 // -------------------------
 void terminal_run(void) {
@@ -51,50 +109,6 @@ void terminal_run(void) {
         } else {
             screen_print("Unknown command. Type 'help'.\n", 0x0F);
         }
-    }
-}
-
-// -------------------------
-// Read a line of input
-// -------------------------
-void terminal_readline(char* buffer, int max) {
-    int i = 0;
-
-    while (1) {
-        char c = keyboard_getchar();
-
-        if (c == '\n' || c == '\r') {
-            screen_putc('\n', 0x0F);
-            buffer[i] = '\0';
-            return;
-        }
-
-        if (i < max - 1) {
-            buffer[i++] = c;
-            screen_putc(c, 0x0F);
-        }
-    }
-}
-
-// -------------------------
-// Print unsigned integer
-// -------------------------
-void terminal_print_uint(uint32_t n) {
-    char buf[12];
-    int i = 0;
-
-    if (n == 0) {
-        screen_putc('0', 0x0F);
-        return;
-    }
-
-    while (n > 0) {
-        buf[i++] = '0' + (n % 10);
-        n /= 10;
-    }
-
-    while (i--) {
-        screen_putc(buf[i], 0x0F);
     }
 }
 
@@ -134,22 +148,7 @@ static void cmd_ls(void) {
 }
 
 static void cmd_cat(const char* name) {
-    // Skip leading spaces
-    while (*name == ' ') name++;
-
-    // Copy into modifiable buffer
-    char fname[64];
-    strncpy(fname, name, 63);
-    fname[63] = '\0';
-
-    // Trim trailing whitespace
-    int len = strlen(fname);
-    while (len > 0 && (fname[len - 1] == ' ' || fname[len - 1] == '\n' || fname[len - 1] == '\r')) {
-        len--;
-    }
-    fname[len] = '\0';
-
-    if (fname[0] == '\0') {
+    if (*name == '\0') {
         screen_print("Usage: cat <filename>\n", 0x0F);
         return;
     }
@@ -157,7 +156,7 @@ static void cmd_cat(const char* name) {
     static uint8_t buffer[CAT_BUFFER_SIZE];
     uint32_t size = 0;
 
-    int res = filesystem_read_file(fname, buffer, CAT_BUFFER_SIZE, &size);
+    int res = filesystem_read_file(name, buffer, CAT_BUFFER_SIZE, &size);
     if (res == -1) {
         screen_print("File not found.\n", 0x0F);
         return;
@@ -172,9 +171,6 @@ static void cmd_cat(const char* name) {
 }
 
 static void cmd_create(const char* args) {
-    // Skip leading spaces
-    while (*args == ' ') args++;
-
     if (*args == '\0') {
         screen_print("Usage: create <filename> <text>\n", 0x0F);
         return;
@@ -193,7 +189,6 @@ static void cmd_create(const char* args) {
     if (*args == ' ')
         args++;
 
-    // Remaining text is file content
     strncpy(text, args, 255);
     text[255] = '\0';
 
