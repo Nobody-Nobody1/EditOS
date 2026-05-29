@@ -27,5 +27,7 @@ typedef struct {
 void filesystem_init(void);
 const FsEntry* filesystem_find(const char* name);
 int filesystem_read_file(const char* name, void* buffer, uint32_t max_size, uint32_t* out_size);
-const FsEntry* filesystem_get_entries(uint32_t* out_count);
+FsEntry* filesystem_get_entries(uint32_t* out_count);
 int filesystem_create(const char* name, const char* text);
+int filesystem_delete(const char* name);
+void filesystem_write_table(void);

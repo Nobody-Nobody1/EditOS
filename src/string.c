@@ -1,68 +1,112 @@
-#include "string.h"
+#include <stdint.h>
 
-int memcmp(const void* a, const void* b, uint32_t size) {
-    const uint8_t* x = a;
-    const uint8_t* y = b;
-    for (uint32_t i = 0; i < size; i++) {
-        if (x[i] != y[i])
-            return x[i] - y[i];
-    }
-    return 0;
+// ---------------------------------------------------------
+// strlen
+// ---------------------------------------------------------
+uint32_t strlen(const char* s) {
+    uint32_t i = 0;
+    while (s[i] != '\0') i++;
+    return i;
 }
 
-void* memcpy(void* dst, const void* src, uint32_t size) {
-    uint8_t* d = dst;
-    const uint8_t* s = src;
-    for (uint32_t i = 0; i < size; i++)
-        d[i] = s[i];
-    return dst;
-}
-
-void* memset(void* dst, int value, uint32_t size) {
-    uint8_t* d = dst;
-    for (uint32_t i = 0; i < size; i++)
-        d[i] = (uint8_t)value;
-    return dst;
-}
-
+// ---------------------------------------------------------
+// strcmp
+// ---------------------------------------------------------
 int strcmp(const char* a, const char* b) {
     while (*a && (*a == *b)) {
         a++;
         b++;
     }
-    return *(const unsigned char*)a - *(const unsigned char*)b;
+    return (unsigned char)*a - (unsigned char)*b;
 }
 
-uint32_t strlen(const char* s) {
-    uint32_t len = 0;
-    while (s[len])
-        len++;
-    return len;
-}
-
+// ---------------------------------------------------------
+// strncmp
+// ---------------------------------------------------------
 int strncmp(const char* a, const char* b, uint32_t n) {
     for (uint32_t i = 0; i < n; i++) {
-        unsigned char ac = a[i];
-        unsigned char bc = b[i];
-
-        if (ac != bc)
-            return ac - bc;
-
-        if (ac == '\0')
+        if (a[i] != b[i])
+            return (unsigned char)a[i] - (unsigned char)b[i];
+        if (a[i] == '\0')
             return 0;
     }
     return 0;
 }
 
-#include <stdint.h>
+// ---------------------------------------------------------
+// memcpy
+// ---------------------------------------------------------
+void* memcpy(void* dest, const void* src, uint32_t n) {
+    uint8_t* d = (uint8_t*)dest;
+    const uint8_t* s = (const uint8_t*)src;
 
+    for (uint32_t i = 0; i < n; i++)
+        d[i] = s[i];
+
+    return dest;
+}
+
+// ---------------------------------------------------------
+// memset
+// ---------------------------------------------------------
+void* memset(void* dest, int value, uint32_t n) {
+    uint8_t* d = (uint8_t*)dest;
+
+    for (uint32_t i = 0; i < n; i++)
+        d[i] = (uint8_t)value;
+
+    return dest;
+}
+
+// ---------------------------------------------------------
+// strncpy
+// ---------------------------------------------------------
 char* strncpy(char* dest, const char* src, uint32_t n) {
     uint32_t i = 0;
-    for (; i < n && src[i] != '\0'; i++) {
+
+    for (; i < n && src[i] != '\0'; i++)
         dest[i] = src[i];
-    }
-    for (; i < n; i++) {
+
+    for (; i < n; i++)
         dest[i] = '\0';
-    }
+
     return dest;
+}
+
+// ---------------------------------------------------------
+// memmove (handles overlapping regions)
+// ---------------------------------------------------------
+void* memmove(void* dest, const void* src, uint32_t n) {
+    uint8_t* d = (uint8_t*)dest;
+    const uint8_t* s = (const uint8_t*)src;
+
+    if (d == s || n == 0)
+        return dest;
+
+    if (d < s) {
+        // Copy forward
+        for (uint32_t i = 0; i < n; i++)
+            d[i] = s[i];
+    } else {
+        // Copy backward
+        for (uint32_t i = n; i > 0; i--)
+            d[i - 1] = s[i - 1];
+    }
+
+    return dest;
+}
+
+// ---------------------------------------------------------
+// memcmp
+// ---------------------------------------------------------
+int memcmp(const void* a, const void* b, uint32_t n) {
+    const uint8_t* p1 = (const uint8_t*)a;
+    const uint8_t* p2 = (const uint8_t*)b;
+
+    for (uint32_t i = 0; i < n; i++) {
+        if (p1[i] != p2[i])
+            return (int)p1[i] - (int)p2[i];
+    }
+
+    return 0;
 }

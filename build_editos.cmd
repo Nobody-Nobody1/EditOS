@@ -24,7 +24,7 @@ echo [3/6] Compiling kernel C files...
 set OBJFILES=
 for %%f in (src\*.c) do (
     echo Compiling %%f...
-    i686-elf-gcc -ffreestanding -m32 -I include -c %%f -o build\%%~nf.o
+    i686-elf-gcc -ffreestanding -m32 -O0 -I include -c %%f -o build\%%~nf.o
     if errorlevel 1 goto :error
     set OBJFILES=!OBJFILES! build\%%~nf.o
 )

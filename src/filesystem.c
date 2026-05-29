@@ -1,10 +1,10 @@
+#include "filesystem.h"
 #include <stdint.h>
 #include <stddef.h>
 #include <string.h>
-
+#include <stdbool.h>
 #include "screen.h"
 #include "disk.h"
-#include "filesystem.h"
 
 #define SECTOR_SIZE 512
 
@@ -27,7 +27,9 @@ static void recompute_next_free(void) {
     uint32_t max_end = fs.data_start_lba;
 
     for (int i = 0; i < EDITFS_MAX_ENTRIES; i++) {
-        if (file_table[i].flags != 0) {
+        if (file_table[i].flags != 0 &&
+            file_table[i].start_lba >= fs.data_start_lba) {
+
             uint32_t start   = file_table[i].start_lba;
             uint32_t size    = file_table[i].size_bytes;
             uint32_t sectors = (size + SECTOR_SIZE - 1) / SECTOR_SIZE;
@@ -52,10 +54,25 @@ void filesystem_init(void) {
         return;
     }
 
-    // Read file table (fixed 6 sectors = 3072 bytes)
+    // Read file table
     disk_read_sectors(fs.table_lba, EDITFS_TABLE_SECTORS, file_table);
 
-    // Compute next free sector in data region
+    // Detect garbage table and format it
+    bool bad = false;
+    for (int i = 0; i < EDITFS_MAX_ENTRIES; i++) {
+        if (file_table[i].flags > 1) bad = true;
+        if (file_table[i].start_lba < fs.data_start_lba &&
+            file_table[i].flags != 0) bad = true;
+        if (file_table[i].size_bytes > 1000000) bad = true; // sanity check
+    }
+
+    if (bad) {
+        memset(file_table, 0, sizeof(file_table));
+        disk_write_sectors(fs.table_lba, EDITFS_TABLE_SECTORS, file_table);
+        screen_print("EDITFS: file table reset\n", 0x0F);
+    }
+
+    // Now safe to compute next free sector
     recompute_next_free();
 
     screen_print("EDITFS: initialized\n", 0x0F);
@@ -87,9 +104,14 @@ int filesystem_read_file(const char* name, void* buffer, uint32_t max_size, uint
     return 0;
 }
 
-const FsEntry* filesystem_get_entries(uint32_t* out_count) {
+FsEntry* filesystem_get_entries(uint32_t* out_count) {
     *out_count = EDITFS_MAX_ENTRIES;
     return file_table;
+}
+
+void filesystem_write_table(void) {
+    // Write the entire file table back to disk
+    disk_write_sectors(fs.table_lba, EDITFS_TABLE_SECTORS, file_table);
 }
 
 int filesystem_create(const char* name, const char* text) {
@@ -130,7 +152,34 @@ int filesystem_create(const char* name, const char* text) {
     next_free_sector += sectors;
 
     // Write updated file table back to disk
-    disk_write_sectors(fs.table_lba, EDITFS_TABLE_SECTORS, file_table);
-    
+    filesystem_write_table();
+
     return 0;
+}
+
+int filesystem_delete(const char* name) {
+    uint32_t count = 0;
+    FsEntry* entries = filesystem_get_entries(&count);
+
+    if (!entries)
+        return -1;
+
+    for (uint32_t i = 0; i < count; i++) {
+        if (entries[i].flags == 0)
+            continue;
+
+        if (strcmp(entries[i].name, name) == 0) {
+
+            memset(entries[i].name, 0, sizeof(entries[i].name));
+            entries[i].size_bytes = 0;
+            entries[i].flags      = 0;
+
+            filesystem_write_table();
+            recompute_next_free();
+
+            return 0;
+        }
+    }
+
+    return -1;
 }

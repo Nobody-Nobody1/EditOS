@@ -14,6 +14,7 @@ static void cmd_help(void);
 static void cmd_ls(void);
 static void cmd_cat(const char* name);
 static void cmd_create(const char* args);
+static void cmd_rm(const char* name);
 
 // -------------------------
 // Terminal init
@@ -26,12 +27,15 @@ void terminal_init(void) {
 // Sanitized readline
 // -------------------------
 void terminal_readline(char* buffer, int max) {
+    for (int k = 0; k < max; k++)
+        buffer[k] = '\0';
+
     int i = 0;
 
     while (1) {
         char c = keyboard_getchar();
 
-        if (c == '\n' || c == '\r') {
+        if (c == '\r' || c == '\n') {
             screen_putc('\n', 0x0F);
             break;
         }
@@ -44,12 +48,9 @@ void terminal_readline(char* buffer, int max) {
 
     buffer[i] = '\0';
 
-    // Trim trailing whitespace
-    while (i > 0 && (buffer[i - 1] == ' ' || buffer[i - 1] == '\t')) {
+    while (i > 0 && (buffer[i - 1] == ' ' || buffer[i - 1] == '\t'))
         buffer[--i] = '\0';
-    }
 
-    // Trim leading whitespace
     int start = 0;
     while (buffer[start] == ' ' || buffer[start] == '\t')
         start++;
@@ -106,6 +107,9 @@ void terminal_run(void) {
         } else if (strncmp(line, "create ", 7) == 0) {
             cmd_create(line + 7);
 
+        } else if (strncmp(line, "rm ", 3) == 0) {
+            cmd_rm(line + 3);
+
         } else {
             screen_print("Unknown command. Type 'help'.\n", 0x0F);
         }
@@ -120,7 +124,8 @@ static void cmd_help(void) {
     screen_print("  help        - show this help\n", 0x0F);
     screen_print("  ls          - list files\n", 0x0F);
     screen_print("  cat <file>  - show file contents\n", 0x0F);
-    screen_print("  create <file> <content> - create file and write contents to it\n", 0x0F);
+    screen_print("  create <file> <content> - create file and write contents\n", 0x0F);
+    screen_print("  rm <file>   - delete a file\n", 0x0F);
 }
 
 static void cmd_ls(void) {
@@ -179,11 +184,9 @@ static void cmd_create(const char* args) {
     char name[33];
     char text[256];
 
-    // Parse filename
     int i = 0;
-    while (*args && *args != ' ' && i < 32) {
+    while (*args && *args != ' ' && i < 32)
         name[i++] = *args++;
-    }
     name[i] = '\0';
 
     if (*args == ' ')
@@ -197,4 +200,20 @@ static void cmd_create(const char* args) {
         screen_print("File created.\n", 0x0F);
     else
         screen_print("Failed to create file.\n", 0x0F);
+}
+
+// -------------------------
+// NEW: rm command
+// -------------------------
+static void cmd_rm(const char* name) {
+    if (*name == '\0') {
+        screen_print("Usage: rm <filename>\n", 0x0F);
+        return;
+    }
+
+    int res = filesystem_delete(name);
+    if (res == 0)
+        screen_print("File removed.\n", 0x0F);
+    else
+        screen_print("Failed to remove file.\n", 0x0F);
 }
