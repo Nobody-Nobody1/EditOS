@@ -110,6 +110,8 @@ void terminal_run(void) {
         } else if (strncmp(line, "rm ", 3) == 0) {
             cmd_rm(line + 3);
 
+        
+
         } else {
             screen_print("Unknown command. Type 'help'.\n", 0x0F);
         }

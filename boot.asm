@@ -1,4 +1,4 @@
-; EditOS bootloader (corrected load address)
+; EditOS bootloader (corrected load address + FS header LBA export)
 ; Loads kernel at 0x00010000 and jumps to it
 
 BITS 16
@@ -53,6 +53,15 @@ start:
 
     mov si, msg_ok
     call print_string
+
+    ; ------------------------------------
+    ; Compute FS_HEADER_LBA = 1 + kernel_sectors
+    ; and store it at physical 0x00009000
+    ; ------------------------------------
+    xor eax, eax
+    mov al, [kernel_sectors]   ; AL = kernel_sectors
+    add eax, 1                 ; FS_HEADER_LBA = 1 + kernel_sectors
+    mov dword [0x9000], eax    ; store for kernel (phys 0x00009000)
 
     ; Enable A20
     call enable_a20
@@ -152,7 +161,7 @@ msg_ok       db "Kernel loaded.", 0x0D, 0x0A, 0
 msg_disk_err db "Disk read error!", 0
 
 global kernel_sectors
-kernel_sectors db 0   ; placeholder, patched by build_disk.py for the amount of sectors to load
+kernel_sectors db 0   ; patched by build_disk.py
 
 boot_drive db 0
 

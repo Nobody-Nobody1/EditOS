@@ -5,8 +5,11 @@
 #define EDITFS_MAX_ENTRIES 48
 #define EDITFS_ENTRY_SIZE 64
 
+#define FS_FLAG_FILE 1
+#define FS_FLAG_DIR  2
+
+
 #define EDITFS_TABLE_SECTORS 6
-#define FS_HEADER_LBA 13
 
 typedef struct {
     char magic[8];
@@ -31,3 +34,4 @@ FsEntry* filesystem_get_entries(uint32_t* out_count);
 int filesystem_create(const char* name, const char* text);
 int filesystem_delete(const char* name);
 void filesystem_write_table(void);
+int filesystem_mkdir(const char* name);

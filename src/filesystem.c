@@ -1,4 +1,5 @@
 #include "filesystem.h"
+#include "terminal.h"
 #include <stdint.h>
 #include <stddef.h>
 #include <string.h>
@@ -46,13 +47,16 @@ static void recompute_next_free(void) {
 // ----------------- API -----------------
 
 void filesystem_init(void) {
-    // Read header
-    disk_read_sectors(FS_HEADER_LBA, 1, &fs);
+    uint32_t fs_header_lba = *((uint32_t*)0x00009000);
+
+    disk_read_sectors(fs_header_lba, 1, &fs);
 
     if (memcmp(fs.magic, EDITFS_MAGIC, 8) != 0) {
         screen_print("EDITFS: invalid magic\n", 0x0F);
         return;
     }
+
+    disk_read_sectors(fs.table_lba, EDITFS_TABLE_SECTORS, file_table);
 
     // Read file table
     disk_read_sectors(fs.table_lba, EDITFS_TABLE_SECTORS, file_table);
@@ -121,6 +125,12 @@ int filesystem_create(const char* name, const char* text) {
         return -1;
     }
 
+    // DEBUG: print where we are about to write
+    screen_print("Writing file at LBA: ", 0x0F);
+    terminal_print_uint(fs.data_start_lba + next_free_sector);
+    screen_print("\n", 0x0F);
+
+
     uint32_t size    = (uint32_t)strlen(text);
     uint32_t sectors = (size + SECTOR_SIZE - 1) / SECTOR_SIZE;
 
@@ -182,4 +192,20 @@ int filesystem_delete(const char* name) {
     }
 
     return -1;
+}
+
+int filesystem_mkdir(const char* name) {
+    FsEntry* entry = find_free_entry();
+    if (!entry)
+        return -1;
+
+    memset(entry->name, 0, sizeof(entry->name));
+    strncpy(entry->name, name, sizeof(entry->name) - 1);
+
+    entry->flags = FS_FLAG_DIR;
+    entry->start_lba = 0;      // directories have no data yet
+    entry->size_bytes = 0;
+
+    filesystem_write_table();
+    return 0;
 }
