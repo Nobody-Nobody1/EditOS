@@ -57,18 +57,27 @@ void filesystem_init(void) {
         return;
     }
 
-    disk_read_sectors(fs.table_lba, EDITFS_TABLE_SECTORS, file_table);
-
     // Read file table
     disk_read_sectors(fs.table_lba, EDITFS_TABLE_SECTORS, file_table);
 
     // Detect garbage table and format it
     bool bad = false;
     for (int i = 0; i < EDITFS_MAX_ENTRIES; i++) {
-        if (file_table[i].flags > 1) bad = true;
+        if (file_table[i].flags != 0 &&
+            file_table[i].flags != FS_FLAG_FILE &&
+            file_table[i].flags != FS_FLAG_DIR)
+            bad = true;
+
         if (file_table[i].start_lba < fs.data_start_lba &&
-            file_table[i].flags != 0) bad = true;
-        if (file_table[i].size_bytes > 1000000) bad = true; // sanity check
+            file_table[i].flags != 0)
+            bad = true;
+
+        if (file_table[i].size_bytes > 1000000)
+            bad = true;
+
+        if (file_table[i].flags != 0 &&
+            file_table[i].parent_index >= EDITFS_MAX_ENTRIES)
+            bad = true;
     }
 
     if (bad) {
@@ -81,6 +90,15 @@ void filesystem_init(void) {
     recompute_next_free();
 
     screen_print("EDITFS: initialized\n", 0x0F);
+}
+
+FsEntry* filesystem_get_entries(uint32_t* out_count) {
+    *out_count = EDITFS_MAX_ENTRIES;
+    return file_table;
+}
+
+void filesystem_write_table(void) {
+    disk_write_sectors(fs.table_lba, EDITFS_TABLE_SECTORS, file_table);
 }
 
 const FsEntry* filesystem_find(const char* name) {
@@ -101,6 +119,9 @@ int filesystem_read_file(const char* name, void* buffer, uint32_t max_size, uint
     if (!entry)
         return -1;
 
+    if (entry->flags != FS_FLAG_FILE)
+        return -1;
+
     uint32_t size = entry->size_bytes;
     if (size > max_size)
         size = max_size;
@@ -110,16 +131,6 @@ int filesystem_read_file(const char* name, void* buffer, uint32_t max_size, uint
 
     *out_size = size;
     return 0;
-}
-
-FsEntry* filesystem_get_entries(uint32_t* out_count) {
-    *out_count = EDITFS_MAX_ENTRIES;
-    return file_table;
-}
-
-void filesystem_write_table(void) {
-    // Write the entire file table back to disk
-    disk_write_sectors(fs.table_lba, EDITFS_TABLE_SECTORS, file_table);
 }
 
 int filesystem_create(const char* name, const char* text) {
@@ -134,18 +145,17 @@ int filesystem_create(const char* name, const char* text) {
     screen_print_uint(fs.data_start_lba + next_free_sector);
     screen_print("\n", 0x0F);
 
-
     uint32_t size    = (uint32_t)strlen(text);
     uint32_t sectors = (size + SECTOR_SIZE - 1) / SECTOR_SIZE;
 
-    entry->start_lba  = fs.data_start_lba + next_free_sector;
-    entry->size_bytes = size;
-    entry->flags      = 1;
+    entry->start_lba   = fs.data_start_lba + next_free_sector;
+    entry->size_bytes  = size;
+    entry->flags       = FS_FLAG_FILE;
+    entry->parent_index = current_directory;
 
     memset(entry->name, 0, sizeof(entry->name));
     strncpy(entry->name, name, sizeof(entry->name) - 1);
 
-    // Write file data sector by sector
     const uint8_t* src = (const uint8_t*)text;
     uint32_t remaining = size;
 
@@ -165,9 +175,7 @@ int filesystem_create(const char* name, const char* text) {
 
     next_free_sector += sectors;
 
-    // Write updated file table back to disk
     filesystem_write_table();
-
     return 0;
 }
 
@@ -182,11 +190,25 @@ int filesystem_delete(const char* name) {
         if (entries[i].flags == 0)
             continue;
 
+        if (entries[i].parent_index != current_directory)
+            continue;
+
         if (strcmp(entries[i].name, name) == 0) {
+
+            // if directory, ensure it's empty
+            if (entries[i].flags == FS_FLAG_DIR) {
+                for (uint32_t j = 0; j < count; j++) {
+                    if (entries[j].flags == 0) continue;
+                    if (entries[j].parent_index == i)
+                        return -1; // non-empty dir
+                }
+            }
 
             memset(entries[i].name, 0, sizeof(entries[i].name));
             entries[i].size_bytes = 0;
             entries[i].flags      = 0;
+            entries[i].start_lba  = 0;
+            entries[i].parent_index = 0;
 
             filesystem_write_table();
             recompute_next_free();
@@ -205,9 +227,9 @@ int filesystem_mkdir(const char* name) {
     memset(entry->name, 0, sizeof(entry->name));
     strncpy(entry->name, name, sizeof(entry->name)-1);
 
-    entry->flags = FS_FLAG_DIR;
-    entry->start_lba = 0;
-    entry->size_bytes = 0;
+    entry->flags        = FS_FLAG_DIR;
+    entry->start_lba    = 0;
+    entry->size_bytes   = 0;
     entry->parent_index = current_directory;
 
     filesystem_write_table();
@@ -230,4 +252,19 @@ int filesystem_rename(const char* oldname, const char* newname) {
 
     filesystem_write_table();
     return 0;
+}
+
+const FsEntry* find_in_dir(uint32_t parent, const char* name, uint32_t* out_index) {
+    uint32_t count;
+    FsEntry* entries = filesystem_get_entries(&count);
+
+    for (uint32_t i = 0; i < count; i++) {
+        if (entries[i].flags == 0) continue;
+        if (entries[i].parent_index != parent) continue;
+        if (strcmp(entries[i].name, name) == 0) {
+            if (out_index) *out_index = i;
+            return &entries[i];
+        }
+    }
+    return NULL;
 }

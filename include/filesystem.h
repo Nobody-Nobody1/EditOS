@@ -41,3 +41,4 @@ void filesystem_write_table(void);
 int filesystem_mkdir(const char* name);
 int filesystem_rename(const char* oldname, const char* newname);
 int filesystem_is_dir(const char* name);
+const FsEntry* find_in_dir(uint32_t parent, const char* name, uint32_t* out_index);
