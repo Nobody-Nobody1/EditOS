@@ -50,6 +50,7 @@ static void recompute_next_free(void) {
 void filesystem_init(void) {
     uint32_t fs_header_lba = *((uint32_t*)0x00009000);
 
+    // Load FS header FIRST
     disk_read_sectors(fs_header_lba, 1, &fs);
 
     if (memcmp(fs.magic, EDITFS_MAGIC, 8) != 0) {
@@ -57,10 +58,10 @@ void filesystem_init(void) {
         return;
     }
 
-    // Read file table
+    // Load file table
     disk_read_sectors(fs.table_lba, EDITFS_TABLE_SECTORS, file_table);
 
-    // Detect garbage table and format it
+    // Validate table
     bool bad = false;
     for (int i = 0; i < EDITFS_MAX_ENTRIES; i++) {
         if (file_table[i].flags != 0 &&
@@ -68,8 +69,8 @@ void filesystem_init(void) {
             file_table[i].flags != FS_FLAG_DIR)
             bad = true;
 
-        if (file_table[i].start_lba < fs.data_start_lba &&
-            file_table[i].flags != 0)
+        if (file_table[i].flags != 0 &&
+            file_table[i].start_lba < fs.data_start_lba)
             bad = true;
 
         if (file_table[i].size_bytes > 1000000)
@@ -80,13 +81,14 @@ void filesystem_init(void) {
             bad = true;
     }
 
+    // Reset if corrupted
     if (bad) {
         memset(file_table, 0, sizeof(file_table));
         disk_write_sectors(fs.table_lba, EDITFS_TABLE_SECTORS, file_table);
         screen_print("EDITFS: file table reset\n", 0x0F);
     }
 
-    // Now safe to compute next free sector
+    // Compute next free sector
     recompute_next_free();
 
     screen_print("EDITFS: initialized\n", 0x0F);
@@ -139,11 +141,6 @@ int filesystem_create(const char* name, const char* text) {
         screen_print("EDITFS: no free entries\n", 0x0F);
         return -1;
     }
-
-    // DEBUG: print where we are about to write
-    screen_print("Writing file at LBA: ", 0x0F);
-    screen_print_uint(fs.data_start_lba + next_free_sector);
-    screen_print("\n", 0x0F);
 
     uint32_t size    = (uint32_t)strlen(text);
     uint32_t sectors = (size + SECTOR_SIZE - 1) / SECTOR_SIZE;

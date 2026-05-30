@@ -7,8 +7,11 @@
 
 static char input_buffer[256];
 static char current_path[128] = "";   // printable path
+static uint32_t previous_directory = 0; // for cd -
 
-// Safe concatenation without libc
+// ---------------------------------------------------------
+// Safe concatenation (no libc)
+// ---------------------------------------------------------
 void safe_strcat(char* dst, const char* src, int max) {
     int d = strlen(dst);
     int s = 0;
@@ -41,7 +44,6 @@ void split_command(const char* input, char* cmd, char* arg1) {
     arg1[i] = 0;
 }
 
-
 // ---------------------------------------------------------
 // Read a line from keyboard
 // ---------------------------------------------------------
@@ -71,26 +73,6 @@ void terminal_readline(char* buffer, int max) {
         }
     }
 }
-
-
-// ---------------------------------------------------------
-// Find entry inside a specific directory
-// ---------------------------------------------------------
-const FsEntry* find_in_dir(uint32_t parent, const char* name, uint32_t* out_index) {
-    uint32_t count;
-    FsEntry* entries = filesystem_get_entries(&count);
-
-    for (uint32_t i = 0; i < count; i++) {
-        if (entries[i].flags == 0) continue;
-        if (entries[i].parent_index != parent) continue;
-        if (strcmp(entries[i].name, name) == 0) {
-            if (out_index) *out_index = i;
-            return &entries[i];
-        }
-    }
-    return NULL;
-}
-
 
 // ---------------------------------------------------------
 // Resolve a path like "a/b/c" without strtok()
@@ -147,7 +129,6 @@ int resolve_path(const char* path, uint32_t* out_index) {
     return 0;
 }
 
-
 // ---------------------------------------------------------
 // Build current_path from current_directory
 // ---------------------------------------------------------
@@ -159,38 +140,25 @@ void build_current_path(void) {
 
     uint32_t count;
     FsEntry* entries = filesystem_get_entries(&count);
-    char temp[128];
-    temp[0] = 0;
+
+    const char* stack[64];
+    int sp = 0;
 
     uint32_t idx = current_directory;
 
-    while (idx != 0 && idx < count) {
-        char part[64];
-        part[0] = '/';
-        part[1] = 0;
-
-        safe_strcat(part, entries[idx].name, sizeof(part));
-
-        char newtemp[128];
-        newtemp[0] = 0;
-
-        safe_strcat(newtemp, part, sizeof(newtemp));
-        safe_strcat(newtemp, temp, sizeof(newtemp));
-
-        strncpy(temp, newtemp, sizeof(temp)-1);
-        temp[sizeof(temp)-1] = 0;
-
+    while (idx != 0 && idx < count && sp < 64) {
+        stack[sp++] = entries[idx].name;
         idx = entries[idx].parent_index;
     }
 
-    if (temp[0] == '/')
-        strncpy(current_path, temp + 1, sizeof(current_path)-1);
-    else
-        strncpy(current_path, temp, sizeof(current_path)-1);
+    current_path[0] = 0;
 
-    current_path[sizeof(current_path)-1] = 0;
+    for (int i = sp - 1; i >= 0; i--) {
+        safe_strcat(current_path, stack[i], sizeof(current_path));
+        if (i > 0)
+            safe_strcat(current_path, "/", sizeof(current_path));
+    }
 }
-
 
 // ---------------------------------------------------------
 // Recursive tree printer
@@ -217,11 +185,8 @@ void print_tree(uint32_t dir, int depth) {
     }
 }
 
-
 // ---------------------------------------------------------
 // Split a path into directory part + basename
-// e.g. "a/b/c.txt" -> "a/b", "c.txt"
-//       "file"     -> "",    "file"
 // ---------------------------------------------------------
 void split_path_dir_base(const char* path, char* dir, char* base) {
     dir[0] = 0;
@@ -255,7 +220,6 @@ void split_path_dir_base(const char* path, char* dir, char* base) {
     base[bi] = 0;
 }
 
-
 // ---------------------------------------------------------
 // Terminal init
 // ---------------------------------------------------------
@@ -265,20 +229,26 @@ void terminal_init(void) {
     build_current_path();
 }
 
+// ---------------------------------------------------------
+// Print prompt with current path
+// ---------------------------------------------------------
+void print_prompt(void) {
+    screen_print("/", 0x0F);
+    screen_print(current_path, 0x0F);
+    screen_print("> ", 0x0F);
+}
 
 // ---------------------------------------------------------
 // Main terminal loop
 // ---------------------------------------------------------
 void terminal_run(void) {
     while (1) {
-        screen_print("> ", 0x0F);
+        print_prompt();
         terminal_readline(input_buffer, sizeof(input_buffer));
 
         char cmd[64];
         char arg1[128];
         split_command(input_buffer, cmd, arg1);
-
-        // ---------------- Commands ----------------
 
         if (strcmp(cmd, "help") == 0) {
             screen_print("Commands:\n", 0x0F);
@@ -286,7 +256,7 @@ void terminal_run(void) {
             screen_print("  ls\n", 0x0F);
             screen_print("  tree\n", 0x0F);
             screen_print("  mkdir <name>\n", 0x0F);
-            screen_print("  cd <path>\n", 0x0F);
+            screen_print("  cd <path>|-\n", 0x0F);
             screen_print("  pwd\n", 0x0F);
             screen_print("  touch <file>\n", 0x0F);
             screen_print("  mv <old> <new>\n", 0x0F);
@@ -339,10 +309,17 @@ void terminal_run(void) {
 
         else if (strcmp(cmd, "cd") == 0) {
             if (arg1[0] == 0) {
-                screen_print("Usage: cd <path>\n", 0x0F);
+                screen_print("Usage: cd <path>|-|~\n", 0x0F);
+            } else if (strcmp(arg1, "-") == 0) {
+                uint32_t tmp = current_directory;
+                current_directory = previous_directory;
+                previous_directory = tmp;
+                build_current_path();
+                screen_print("Directory changed.\n", 0x0F);
             } else {
                 uint32_t newdir;
                 if (resolve_path(arg1, &newdir) == 0) {
+                    previous_directory = current_directory;
                     current_directory = newdir;
                     build_current_path();
                     screen_print("Directory changed.\n", 0x0F);
@@ -406,6 +383,7 @@ void terminal_run(void) {
             FsEntry* entries = filesystem_get_entries(&count);
 
             uint32_t src_idx;
+            const FsEntry* src = find_in_dir(old_dir_idx, oldbase, &src_idx);
             if (!src) {
                 screen_print("mv: source not found\n", 0x0F);
                 continue;
