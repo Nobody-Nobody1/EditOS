@@ -1,7 +1,7 @@
+#include <stddef.h>
 #include "filesystem.h"
 #include "terminal.h"
 #include <stdint.h>
-#include <stddef.h>
 #include <string.h>
 #include <stdbool.h>
 #include "screen.h"
@@ -136,22 +136,46 @@ int filesystem_read_file(const char* name, void* buffer, uint32_t max_size, uint
 }
 
 int filesystem_create(const char* name, const char* text) {
-    FsEntry* entry = find_free_entry();
-    if (!entry) {
-        screen_print("EDITFS: no free entries\n", 0x0F);
-        return -1;
+    uint32_t count;
+    FsEntry* entries = filesystem_get_entries(&count);
+
+    FsEntry* entry = NULL;
+    int entry_was_new = 0;
+
+    // 1. Look for an existing file with the same name in the current directory
+    for (uint32_t i = 0; i < count; i++) {
+        if (entries[i].flags == FS_FLAG_FILE &&
+            entries[i].parent_index == current_directory &&
+            strcmp(entries[i].name, name) == 0) {
+
+            entry = &entries[i];   // overwrite this file
+            break;
+        }
     }
 
+    // 2. If not found, allocate a new entry
+    if (!entry) {
+        entry = find_free_entry();
+        if (!entry) {
+            screen_print("EDITFS: no free entries\n", 0x0F);
+            return -1;
+        }
+
+        entry_was_new = 1;
+
+        memset(entry->name, 0, sizeof(entry->name));
+        strncpy(entry->name, name, sizeof(entry->name) - 1);
+
+        entry->flags        = FS_FLAG_FILE;
+        entry->parent_index = current_directory;
+
+        // Assign new LBA only for NEW files
+        entry->start_lba = fs.data_start_lba + next_free_sector;
+    }
+
+    // 3. Write file data to disk
     uint32_t size    = (uint32_t)strlen(text);
     uint32_t sectors = (size + SECTOR_SIZE - 1) / SECTOR_SIZE;
-
-    entry->start_lba   = fs.data_start_lba + next_free_sector;
-    entry->size_bytes  = size;
-    entry->flags       = FS_FLAG_FILE;
-    entry->parent_index = current_directory;
-
-    memset(entry->name, 0, sizeof(entry->name));
-    strncpy(entry->name, name, sizeof(entry->name) - 1);
 
     const uint8_t* src = (const uint8_t*)text;
     uint32_t remaining = size;
@@ -170,7 +194,12 @@ int filesystem_create(const char* name, const char* text) {
         disk_write_sectors(entry->start_lba + s, 1, sector_buf);
     }
 
-    next_free_sector += sectors;
+    // 4. Update metadata
+    entry->size_bytes = size;
+
+    // Only advance allocator for NEW files
+    if (entry_was_new)
+        next_free_sector += sectors;
 
     filesystem_write_table();
     return 0;
@@ -279,4 +308,42 @@ int filesystem_delete_entry(uint32_t index) {
 
     filesystem_write_table();
     return 0;
+}
+
+int filesystem_find_dir(uint32_t parent, const char* name) {
+    uint32_t count;
+    FsEntry* entries = filesystem_get_entries(&count);
+
+    for (uint32_t i = 0; i < count; i++) {
+        if (entries[i].flags == FS_FLAG_DIR &&
+            entries[i].parent_index == parent &&
+            strcmp(entries[i].name, name) == 0) {
+            return i;
+        }
+    }
+
+    return -1;
+}
+
+int filesystem_write_file(const char* name, const void* data, uint32_t size) {
+    uint32_t count;
+    FsEntry* entries = filesystem_get_entries(&count);
+
+    for (uint32_t i = 0; i < count; i++) {
+        if (!strcmp(entries[i].name, name)) {
+
+            entries[i].size_bytes = size;
+
+            uint32_t sectors = (size + 511) / 512;
+            if (sectors == 0)
+                sectors = 1;
+
+            disk_write_sectors(entries[i].start_lba, (uint8_t)sectors, data);
+
+            filesystem_write_table();
+            return 0;
+        }
+    }
+
+    return -1;
 }

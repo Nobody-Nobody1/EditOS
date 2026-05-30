@@ -29,6 +29,14 @@ for %%f in (src\*.c) do (
     set OBJFILES=!OBJFILES! build\%%~nf.o
 )
 
+echo Compiling terminal modules...
+for %%f in (src\terminal\*.c) do (
+    echo Compiling %%f...
+    i686-elf-gcc -ffreestanding -m32 -O0 -I include -c %%f -o build\%%~nf.o
+    if errorlevel 1 goto :error
+    set OBJFILES=!OBJFILES! build\%%~nf.o
+)
+
 echo.
 echo [4/6] Linking kernel ELF...
 i686-elf-ld -m elf_i386 -T linker.ld -o build/kernel.elf !OBJFILES!
@@ -62,4 +70,3 @@ goto :end
 
 :end
 echo.
-pause

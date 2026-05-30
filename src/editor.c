@@ -48,8 +48,12 @@ static void editor_load(const char* filename) {
 // Save buffer to file
 // ---------------------------------------------------------
 static void editor_save(const char* filename) {
-    edit_buffer[edit_len] = 0;
-    filesystem_create(filename, edit_buffer);
+    // Null-terminate for safety (not required, but nice)
+    if (edit_len < EDITOR_BUF_SIZE)
+        edit_buffer[edit_len] = '\0';
+
+    // Write the actual bytes to disk
+    filesystem_write_file(filename, edit_buffer, edit_len);
 }
 
 // ---------------------------------------------------------
@@ -60,37 +64,38 @@ int editor_open(const char* filename) {
     editor_draw(filename);
 
     while (1) {
-        char c = keyboard_getchar();
+    KeyEvent k = keyboard_getkey();
+    char c = k.ascii;
 
-        // Ctrl+S
-        if ((unsigned char)c == 19) {
-            editor_save(filename);
+    // Ctrl+S
+    if ((unsigned char)c == 19) {
+        editor_save(filename);
+        editor_draw(filename);
+        screen_print("\nSaved.\n", 0x0F);
+        continue;
+    }
+
+    // Ctrl+X
+    if ((unsigned char)c == 24) {
+        screen_clear(0x0F);
+        return 0;
+    }
+
+    // Backspace
+    if (c == '\b') {
+        if (edit_len > 0) {
+            edit_len--;
             editor_draw(filename);
-            screen_print("\nSaved.\n", 0x0F);
-            continue;
         }
+        continue;
+    }
 
-        // Ctrl+X
-        if ((unsigned char)c == 24) {
-            screen_clear(0x0F);
-            return 0;
-        }
-
-        // Backspace
-        if (c == '\b') {
-            if (edit_len > 0) {
-                edit_len--;
-                editor_draw(filename);
-            }
-            continue;
-        }
-
-        // Regular character
-        if (c >= 32 || c == '\n' || c == '\t') {
-            if (edit_len < EDITOR_BUF_SIZE - 1) {
-                edit_buffer[edit_len++] = c;
-                editor_draw(filename);
-            }
+    // Regular character
+    if (c >= 32 || c == '\n' || c == '\t') {
+        if (edit_len < EDITOR_BUF_SIZE - 1) {
+            edit_buffer[edit_len++] = c;
+            editor_draw(filename);
         }
     }
+}
 }

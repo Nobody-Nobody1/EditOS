@@ -122,3 +122,17 @@ void screen_print_uint(uint32_t n) {
     while (i--)
         screen_putc(buf[i], 0x0F);
 }
+
+int screen_get_x(void) {
+    return cursor_x;
+}
+
+int screen_get_y(void) {
+    return cursor_y;
+}
+
+void screen_set_cursor(int x, int y) {
+    cursor_x = x;
+    cursor_y = y;
+    move_cursor();
+}
