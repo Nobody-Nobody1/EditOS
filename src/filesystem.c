@@ -265,3 +265,18 @@ const FsEntry* find_in_dir(uint32_t parent, const char* name, uint32_t* out_inde
     }
     return NULL;
 }
+
+int filesystem_delete_entry(uint32_t index) {
+    uint32_t count;
+    FsEntry* entries = filesystem_get_entries(&count);
+
+    if (index >= count) return -1;
+    if (entries[index].flags == 0) return -1;
+
+    entries[index].flags = 0;
+    entries[index].size_bytes = 0;
+    entries[index].parent_index = 0;
+
+    filesystem_write_table();
+    return 0;
+}
