@@ -330,15 +330,27 @@ int filesystem_write_file(const char* name, const void* data, uint32_t size) {
     FsEntry* entries = filesystem_get_entries(&count);
 
     for (uint32_t i = 0; i < count; i++) {
-        if (!strcmp(entries[i].name, name)) {
+        if (entries[i].flags == FS_FLAG_FILE &&
+            entries[i].parent_index == current_directory &&
+            strcmp(entries[i].name, name) == 0) {
 
             entries[i].size_bytes = size;
 
             uint32_t sectors = (size + 511) / 512;
-            if (sectors == 0)
-                sectors = 1;
+            if (sectors == 0) sectors = 1;
 
-            disk_write_sectors(entries[i].start_lba, (uint8_t)sectors, data);
+            for (uint32_t s = 0; s < sectors; s++) {
+                uint8_t sector_buf[512];
+                memset(sector_buf, 0, 512);
+
+                uint32_t offset = s * 512;
+                uint32_t chunk = size - offset;
+                if (chunk > 512) chunk = 512;
+                if (chunk > 0)
+                    memcpy(sector_buf, (uint8_t*)data + offset, chunk);
+
+                disk_write_sectors(entries[i].start_lba + s, 1, sector_buf);
+            }
 
             filesystem_write_table();
             return 0;

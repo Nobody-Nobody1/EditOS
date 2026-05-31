@@ -6,11 +6,10 @@
 #include "editor.h"
 
 // ------------------------------------------------------------
-// Parse command into cmd, arg1, arg2
+// cat implementation (raw‑byte safe)
 // ------------------------------------------------------------
-
 int cmd_cat(const char* name) {
-    char buf[1024];
+    unsigned char buf[1024];
     uint32_t size = 0;
 
     int res = filesystem_read_file(name, buf, sizeof(buf), &size);
@@ -19,13 +18,27 @@ int cmd_cat(const char* name) {
         return -1;
     }
 
-    for (uint32_t i = 0; i < size; i++)
-        screen_putc(buf[i], 0x0F);
+    for (uint32_t i = 0; i < size; i++) {
+        unsigned char c = buf[i];
+
+        if (c >= 32 && c <= 126) {
+            screen_putc(c, 0x0F);       // printable ASCII
+        } else if (c == '\n') {
+            screen_putc('\n', 0x0F);
+        } else if (c == '\t') {
+            screen_putc('\t', 0x0F);
+        } else {
+            screen_putc('.', 0x0F);     // show non‑printables as dots
+        }
+    }
 
     screen_putc('\n', 0x0F);
     return 0;
 }
 
+// ------------------------------------------------------------
+// Parse command into cmd, arg1, arg2
+// ------------------------------------------------------------
 void parse_command(const char* line, char* cmd, char* arg1, char* arg2) {
     cmd[0] = arg1[0] = arg2[0] = 0;
 
@@ -56,9 +69,7 @@ void terminal_execute_command(const char* line) {
     char cmd[32], arg1[128], arg2[128];
     parse_command(line, cmd, arg1, arg2);
 
-    // --------------------------------------------------------
     // help
-    // --------------------------------------------------------
     if (!strcmp(cmd, "help")) {
         screen_print("Available commands:\n", 0x0F);
         screen_print("  help        - Show this help message\n", 0x0F);
@@ -74,9 +85,7 @@ void terminal_execute_command(const char* line) {
         return;
     }
 
-    // --------------------------------------------------------
     // ls
-    // --------------------------------------------------------
     if (!strcmp(cmd, "ls")) {
         uint32_t count;
         FsEntry* entries = filesystem_get_entries(&count);
@@ -94,9 +103,7 @@ void terminal_execute_command(const char* line) {
         return;
     }
 
-    // --------------------------------------------------------
     // touch
-    // --------------------------------------------------------
     if (!strcmp(cmd, "touch")) {
         uint32_t idx;
         const FsEntry* e = find_in_dir(current_directory, arg1, &idx);
@@ -111,21 +118,17 @@ void terminal_execute_command(const char* line) {
         return;
     }
 
-    // --------------------------------------------------------
     // cat
-    // --------------------------------------------------------
     if (!strcmp(cmd, "cat")) {
         if (!arg1[0]) {
             screen_print("Usage: cat <file>\n", 0x0F);
             return;
         }
-    cmd_cat(arg1);
-    return;
+        cmd_cat(arg1);
+        return;
     }
 
-    // --------------------------------------------------------
     // rm
-    // --------------------------------------------------------
     if (!strcmp(cmd, "rm")) {
         uint32_t idx;
         const FsEntry* e = find_in_dir(current_directory, arg1, &idx);
@@ -140,9 +143,7 @@ void terminal_execute_command(const char* line) {
         return;
     }
 
-    // --------------------------------------------------------
     // mv
-    // --------------------------------------------------------
     if (!strcmp(cmd, "mv")) {
         if (!arg1[0] || !arg2[0]) {
             screen_print("Usage: mv <old> <new>\n", 0x0F);
@@ -157,16 +158,13 @@ void terminal_execute_command(const char* line) {
         return;
     }
 
-    // --------------------------------------------------------
     // cd
-    // --------------------------------------------------------
     if (!strcmp(cmd, "cd")) {
         if (!arg1[0]) {
             screen_print("Usage: cd <dir>\n", 0x0F);
             return;
         }
 
-        // parent directory
         if (!strcmp(arg1, "..")) {
             if (current_directory != 0) {
                 FsEntry* entries = filesystem_get_entries(NULL);
@@ -185,17 +183,13 @@ void terminal_execute_command(const char* line) {
         return;
     }
 
-    // --------------------------------------------------------
     // tree
-    // --------------------------------------------------------
     if (!strcmp(cmd, "tree")) {
         print_tree(current_directory, 0);
         return;
     }
 
-    // --------------------------------------------------------
     // edit
-    // --------------------------------------------------------
     if (!strcmp(cmd, "edit")) {
         uint32_t idx;
         const FsEntry* e = find_in_dir(current_directory, arg1, &idx);
@@ -208,9 +202,7 @@ void terminal_execute_command(const char* line) {
         return;
     }
 
-    // --------------------------------------------------------
     // create
-    // --------------------------------------------------------
     if (!strcmp(cmd, "create")) {
         if (!arg1[0] || !arg2[0]) {
             screen_print("Usage: create <file> <text>\n", 0x0F);
@@ -230,9 +222,7 @@ void terminal_execute_command(const char* line) {
         return;
     }
 
-    // --------------------------------------------------------
     // fallback
-    // --------------------------------------------------------
     if (cmd[0]) {
         screen_print("Unknown command.\n", 0x0F);
     }

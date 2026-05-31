@@ -1,17 +1,27 @@
 #include <stdint.h>
 #include "keyboard.h"
 
+// ------------------------------------------------------------
+// US QWERTY scancode set 1 (unshifted)
+// ------------------------------------------------------------
 static const char scancode_table[128] = {
-    0,27,'1','2','3','4','5','6','7','8','9','0','-','=', '\b',
-    '\t','q','w','e','r','t','y','u','i','o','p','[',']','\n',0,
-    'a','s','d','f','g','h','j','k','l',';','\'','`',0,'\\',
-    'z','x','c','v','b','n','m',',','.','/',0,'*',0,' ',
+    0,  27, '1','2','3','4','5','6','7','8','9','0','-','=', '\b',
+    '\t','q','w','e','r','t','y','u','i','o','p','[',']','\n', 0,
+    'a','s','d','f','g','h','j','k','l',';','\'','`', 0, '\\',
+    'z','x','c','v','b','n','m',',','.','/', 0, '*', 0,  ' ',
+    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 };
 
 static int ctrl_down = 0;
 static int shift_down = 0;
 static int alt_down = 0;
 
+// ------------------------------------------------------------
+// Port I/O
+// ------------------------------------------------------------
 static inline uint8_t inb(uint16_t port) {
     uint8_t ret;
     __asm__ __volatile__("inb %1, %0" : "=a"(ret) : "Nd"(port));
@@ -30,6 +40,9 @@ static void wait_for_break(uint8_t make) {
     }
 }
 
+// ------------------------------------------------------------
+// Main key reader
+// ------------------------------------------------------------
 KeyEvent keyboard_getkey() {
     KeyEvent e = {0};
     uint8_t sc;
@@ -56,20 +69,49 @@ KeyEvent keyboard_getkey() {
         e.alt = alt_down;
         e.shift = shift_down;
 
-        // Special keys (arrows, home, end, delete)
-        if (sc == 0x48 || sc == 0x50 || sc == 0x4B || sc == 0x4D ||
-            sc == 0x47 || sc == 0x4F || sc == 0x53) {
-            wait_for_break(sc);
-            return e;
-        }
-
-        // ASCII conversion
+        // ASCII lookup
         if (sc < 128)
             e.ascii = scancode_table[sc];
 
-        // Ctrl+letter → control code
-        if (ctrl_down && e.ascii >= 'a' && e.ascii <= 'z')
-            e.ascii = e.ascii - 'a' + 1;
+        // ----------------------------------------------------
+        // Ctrl+letter → control code (MUST happen BEFORE shift)
+        // ----------------------------------------------------
+        if (ctrl_down && e.ascii >= 'a' && e.ascii <= 'z') {
+            e.ascii = e.ascii - 'a' + 1;   // Ctrl+A=1 ... Ctrl+Z=26
+            wait_for_break(sc);
+            return e;  // return early so Shift doesn't modify it
+        }
+
+        // ----------------------------------------------------
+        // Apply Shift normally
+        // ----------------------------------------------------
+        if (shift_down) {
+            if (e.ascii >= 'a' && e.ascii <= 'z')
+                e.ascii = e.ascii - 32; // uppercase
+
+            switch (e.ascii) {
+                case '1': e.ascii = '!'; break;
+                case '2': e.ascii = '@'; break;
+                case '3': e.ascii = '#'; break;
+                case '4': e.ascii = '$'; break;
+                case '5': e.ascii = '%'; break;
+                case '6': e.ascii = '^'; break;
+                case '7': e.ascii = '&'; break;
+                case '8': e.ascii = '*'; break;
+                case '9': e.ascii = '('; break;
+                case '0': e.ascii = ')'; break;
+                case '-': e.ascii = '_'; break;
+                case '=': e.ascii = '+'; break;
+                case '[': e.ascii = '{'; break;
+                case ']': e.ascii = '}'; break;
+                case '\\': e.ascii = '|'; break;
+                case ';': e.ascii = ':'; break;
+                case '\'': e.ascii = '"'; break;
+                case ',': e.ascii = '<'; break;
+                case '.': e.ascii = '>'; break;
+                case '/': e.ascii = '?'; break;
+            }
+        }
 
         if (e.ascii != 0)
             break;
