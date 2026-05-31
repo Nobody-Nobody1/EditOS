@@ -1,4 +1,4 @@
-; EditOS bootloader (corrected load address + FS header LBA export)
+; EditOS bootloader (graphics mode + FS header LBA export)
 ; Loads kernel at 0x00010000 and jumps to it
 
 BITS 16
@@ -13,28 +13,24 @@ start:
     mov sp, 0x7C00
     sti
 
-    ; -------------------------
-    ; Clear VGA text buffer
-    ; -------------------------
+    ; Clear text screen
     mov ax, 0xB800
     mov es, ax
     xor di, di
-    mov ax, 0x0720          ; ' ' with light grey on black
+    mov ax, 0x0720
     mov cx, 80*25
     rep stosw
-
-    ; Restore ES back to 0 for normal use
     xor ax, ax
     mov es, ax
 
-    ; Save BIOS boot drive
     mov [boot_drive], dl
 
     mov si, msg_boot
     call print_string
 
-    ; Load kernel at physical 0x00010000
-    ; ES = 0x1000 → 0x1000 * 16 = 0x00010000
+    ; -----------------------------
+    ; Load kernel from LBA **1**
+    ; -----------------------------
     mov ax, 0x1000
     mov es, ax
     xor bx, bx
@@ -43,25 +39,26 @@ start:
     call print_string
 
     mov dl, [boot_drive]
-    mov ah, 0x02        ; BIOS read sectors
+    mov ah, 0x02
     mov al, [kernel_sectors]
     mov ch, 0
     mov dh, 0
-    mov cl, 2           ; sector 2 = first kernel sector
+    mov cl, 1        ; *** FIXED: kernel starts at LBA 1 ***
     int 0x13
     jc disk_error
 
     mov si, msg_ok
     call print_string
 
-    ; ------------------------------------
+    ; Set graphics mode
+    mov ax, 0x0013
+    int 0x10
+
     ; Compute FS_HEADER_LBA = 1 + kernel_sectors
-    ; and store it at physical 0x00009000
-    ; ------------------------------------
     xor eax, eax
-    mov al, [kernel_sectors]   ; AL = kernel_sectors
-    add eax, 1                 ; FS_HEADER_LBA = 1 + kernel_sectors
-    mov dword [0x9000], eax    ; store for kernel (phys 0x00009000)
+    mov al, [kernel_sectors]
+    add eax, 1
+    mov dword [0x9000], eax
 
     ; Enable A20
     call enable_a20
@@ -76,10 +73,7 @@ start:
     mov cr0, eax
     jmp CODE_SEG:init_pm
 
-; ---------------- 32-bit mode ----------------
-
 BITS 32
-
 init_pm:
     mov ax, DATA_SEG
     mov ds, ax
@@ -90,16 +84,10 @@ init_pm:
 
     mov esp, 0x90000
 
-    ; Jump to kernel at 0x00010000
     mov eax, 0x00010000
     jmp eax
 
-hang:
-    hlt
-    jmp hang
-
 ; ---------------- Helpers ----------------
-
 BITS 16
 
 print_string:
@@ -128,7 +116,6 @@ enable_a20:
     ret
 
 ; ---------------- GDT ----------------
-
 gdt_start:
 gdt_null:   dq 0
 
@@ -154,14 +141,13 @@ CODE_SEG equ gdt_code - gdt_start
 DATA_SEG equ gdt_data - gdt_start
 
 ; ---------------- Data ----------------
-
 msg_boot     db "EditOS bootloader running...", 0x0D, 0x0A, 0
 msg_load     db "Loading kernel...", 0x0D, 0x0A, 0
 msg_ok       db "Kernel loaded.", 0x0D, 0x0A, 0
 msg_disk_err db "Disk read error!", 0
 
 global kernel_sectors
-kernel_sectors db 0   ; patched by build_disk.py
+kernel_sectors db 0
 
 boot_drive db 0
 

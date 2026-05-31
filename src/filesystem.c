@@ -1,6 +1,5 @@
 #include <stddef.h>
 #include "filesystem.h"
-#include "terminal.h"
 #include <stdint.h>
 #include <string.h>
 #include <stdbool.h>
@@ -54,7 +53,7 @@ void filesystem_init(void) {
     disk_read_sectors(fs_header_lba, 1, &fs);
 
     if (memcmp(fs.magic, EDITFS_MAGIC, 8) != 0) {
-        screen_print("EDITFS: invalid magic\n", 0x0F);
+        // was: screen_print("EDITFS: invalid magic\n", 0x0F);
         return;
     }
 
@@ -85,13 +84,13 @@ void filesystem_init(void) {
     if (bad) {
         memset(file_table, 0, sizeof(file_table));
         disk_write_sectors(fs.table_lba, EDITFS_TABLE_SECTORS, file_table);
-        screen_print("EDITFS: file table reset\n", 0x0F);
+        // was: screen_print("EDITFS: file table reset\n", 0x0F);
     }
 
     // Compute next free sector
     recompute_next_free();
 
-    screen_print("EDITFS: initialized\n", 0x0F);
+    // was: screen_print("EDITFS: initialized\n", 0x0F);
 }
 
 FsEntry* filesystem_get_entries(uint32_t* out_count) {
@@ -157,7 +156,7 @@ int filesystem_create(const char* name, const char* text) {
     if (!entry) {
         entry = find_free_entry();
         if (!entry) {
-            screen_print("EDITFS: no free entries\n", 0x0F);
+            // was: screen_print("EDITFS: no free entries\n", 0x0F);
             return -1;
         }
 

@@ -3,14 +3,25 @@
 
 #include <stdint.h>
 
+// Clear the 320x200 graphics framebuffer (Mode 13h)
 void screen_clear(uint8_t color);
-void screen_put(char c, uint8_t color);
-void screen_print(const char* msg, uint8_t color);
-void screen_putc(char c, uint8_t color);
-void screen_backspace(void);
-void screen_print_uint(uint32_t n);
-int screen_get_x(void);
-int screen_get_y(void);
-void screen_set_cursor(int x, int y);
+
+// Draw a single pixel
+void screen_putpixel(int x, int y, uint8_t color);
+
+// Draw rectangle outline
+void screen_draw_rect(int x, int y, int w, int h, uint8_t color);
+
+// Fill rectangle
+void screen_fill_rect(int x, int y, int w, int h, uint8_t color);
+
+// Draw a single 8x8 character at pixel coordinates
+void screen_putc_at(int x, int y, char c, uint8_t color);
+
+// Draw a string at pixel coordinates
+void screen_print_at(int x, int y, const char* text, uint8_t color);
+
+// Draw a simple mouse cursor (3 pixels)
+void draw_mouse_cursor(int x, int y);
 
 #endif

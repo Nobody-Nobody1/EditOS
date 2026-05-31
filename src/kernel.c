@@ -1,26 +1,15 @@
 #include <stdint.h>
-
 #include "screen.h"
-#include "disk.h"
-#include "filesystem.h"
-#include "terminal.h"
 
 __attribute__((section(".text.kernel_main")))
-void kernel_main(void) {
-    screen_clear(0x0F);
-    screen_print("Kernel reached kernel_main!\n", 0x0F);
-    screen_print("editOS kernel loaded!\n", 0x0F);
+void kernel_main() {
+    screen_clear(0x1F);   // blue background
 
-    screen_print("Initializing disk...\n", 0x0F);
-    disk_init();
-    screen_print("Disk initialized.\n", 0x0F);
+    // *** no disk_init(), no filesystem_init() ***
+    // disk_init();
+    // filesystem_init();
 
-    screen_print("Initializing filesystem...\n", 0x0F);
-    filesystem_init();
-    screen_print("Filesystem initialized.\n", 0x0F);
+    screen_draw_rect(20, 20, 100, 50, 0x0F);
 
-    // Never return
-    while (1) {
-        __asm__ __volatile__("hlt");
-    }
+    while (1) { }
 }
