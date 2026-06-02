@@ -1,4 +1,4 @@
-ENTRY(kmain)
+ENTRY(kernel_main)
 
 SECTIONS {
     . = 0x00010000;

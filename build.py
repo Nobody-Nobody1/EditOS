@@ -3,6 +3,7 @@ import subprocess
 import math
 
 SRC = "src"
+INCLUDE = "include"
 BUILD = "build"
 
 DISK_IMG = "disk.img"
@@ -11,7 +12,8 @@ SECTOR_SIZE = 512
 def run(cmd, capture_output=False):
     print(">>", cmd)
     if capture_output:
-        result = subprocess.run(cmd, shell=True, check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        result = subprocess.run(cmd, shell=True, check=True,
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
         return result.stdout
     else:
         subprocess.run(cmd, shell=True, check=True)
@@ -28,11 +30,8 @@ def get_kernel_entry(kernel_elf):
     for line in out.splitlines():
         line = line.strip()
         if line.startswith("start address"):
-            # line like: "start address 0x00010104"
-            parts = line.split()
-            addr_str = parts[-1]
-            return int(addr_str, 16)
-    raise RuntimeError("Could not find kernel entry point in objdump output")
+            return int(line.split()[-1], 16)
+    raise RuntimeError("Could not find kernel entry point")
 
 def main():
     os.makedirs(BUILD, exist_ok=True)
@@ -59,7 +58,7 @@ def main():
     for f in c_files:
         out = f"{BUILD}/{f.replace('.c', '.o')}"
         print(f"Compiling {f} -> {out}")
-        run(f"i686-elf-gcc -ffreestanding -m32 -c {SRC}/{f} -o {out}")
+        run(f"i686-elf-gcc -ffreestanding -m32 -I{INCLUDE} -I{SRC} -c {SRC}/{f} -o {out}")
         obj_files.append(out)
 
     # --- Link kernel ---
@@ -70,21 +69,21 @@ def main():
     run(f"i686-elf-ld -T linker.ld -o {kernel_elf} {objs}")
     run(f"i686-elf-objcopy -O binary {kernel_elf} {kernel_bin}")
 
-    # --- Calculate sector counts ---
+    # --- Sector counts ---
     stage2_size = os.path.getsize(stage2_bin)
     kernel_size = os.path.getsize(kernel_bin)
 
     stage2_sectors = sectors_needed(stage2_size)
     kernel_sectors = sectors_needed(kernel_size)
 
-    print(f"Stage2 size: {stage2_size} bytes → {stage2_sectors} sectors")
-    print(f"Kernel size: {kernel_size} bytes → {kernel_sectors} sectors")
+    print(f"Stage2: {stage2_size} bytes → {stage2_sectors} sectors")
+    print(f"Kernel: {kernel_size} bytes → {kernel_sectors} sectors")
 
-    # --- Get kernel entry point from ELF ---
+    # --- Kernel entry point ---
     kernel_entry = get_kernel_entry(kernel_elf)
     print(f"Kernel entry: 0x{kernel_entry:08X}")
 
-    # --- Build header block (512 bytes) ---
+    # --- Build header (sector 2) ---
     header = bytearray(SECTOR_SIZE)
     header[0:2] = stage2_sectors.to_bytes(2, "little")
     header[2:4] = kernel_sectors.to_bytes(2, "little")
@@ -95,21 +94,18 @@ def main():
     with open(DISK_IMG, "wb") as d:
         # Stage1 (boot sector)
         with open(stage1_bin, "rb") as f:
-            s1 = f.read()
-        d.write(s1.ljust(SECTOR_SIZE, b"\x00"))
+            d.write(f.read().ljust(SECTOR_SIZE, b"\x00"))
 
         # Header (sector 2)
         d.write(header)
 
-        # Stage2 (after header)
+        # Stage2
         with open(stage2_bin, "rb") as f:
-            s2 = f.read()
-        d.write(pad(s2, stage2_sectors))
+            d.write(pad(f.read(), stage2_sectors))
 
-        # Kernel (after stage2)
+        # Kernel
         with open(kernel_bin, "rb") as f:
-            k = f.read()
-        d.write(pad(k, kernel_sectors))
+            d.write(pad(f.read(), kernel_sectors))
 
     print(">> Disk image built successfully!")
     print(f"Layout: header=1 sector, stage2={stage2_sectors}, kernel={kernel_sectors}")
