@@ -1,14 +1,39 @@
 BITS 16
 ORG 0x8000
 
-STAGE2_SECTORS  equ 4        ; must match disk layout
-KERNEL_SECTORS  equ 8        ; adjust if kernel grows
+STAGE2_LOAD_ADDR equ 0x8000
 
 start_stage2:
-    ; Just to prove we’re here
+    ; DL still has boot drive from BIOS
+    mov [boot_drive], dl
+
+    ; Optional: prove we're here
     mov al, 'S'
     mov ah, 0x0E
     int 0x10
+
+    ; --- Read header (sector 2) into 0x9000 ---
+    ; header layout:
+    ;   [0:2] = stage2_sectors (uint16)
+    ;   [2:4] = kernel_sectors (uint16)
+    ;   [4:8] = kernel_entry   (uint32)
+    mov ah, 0x02
+    mov al, 1                 ; 1 sector (header)
+    mov ch, 0
+    mov dh, 0
+    mov cl, 2                 ; sector 2
+    mov bx, 0x9000
+    mov dl, [boot_drive]
+    int 0x13
+    jc disk_error
+
+    mov si, 0x9000
+    mov ax, [si]              ; stage2_sectors
+    mov [stage2_sectors], ax
+    mov ax, [si+2]            ; kernel_sectors
+    mov [kernel_sectors], ax
+    mov eax, [si+4]           ; kernel_entry (32-bit)
+    mov [kernel_entry], eax
 
     ; Text mode so kernel text is visible
     mov ax, 0x0003
@@ -19,12 +44,16 @@ start_stage2:
     mov es, ax
     xor bx, bx
 
-    ; DL still holds boot drive from BIOS
+    ; compute starting sector for kernel: 3 + stage2_sectors
+    mov ax, [stage2_sectors]
+    mov cl, 3
+    add cl, al                ; low byte is enough for floppy
+
     mov ah, 0x02              ; read sectors
-    mov al, KERNEL_SECTORS    ; how many
-    mov ch, 0                 ; cylinder 0
-    mov dh, 0                 ; head 0
-    mov cl, 2 + STAGE2_SECTORS ; sector after stage2
+    mov al, byte [kernel_sectors]
+    mov ch, 0
+    mov dh, 0
+    mov dl, [boot_drive]
     int 0x13
     jc disk_error
 
@@ -56,8 +85,8 @@ pm_entry:
 
     mov esp, 0x90000
 
-    ; Jump to kernel entry at 0x00010000
-    mov eax, 0x00010000
+    ; Jump to kernel entry from header
+    mov eax, [kernel_entry]
     jmp eax
 
 .hang:
@@ -86,3 +115,8 @@ gdt_end:
 gdt_descriptor:
     dw gdt_end - gdt_start - 1
     dd gdt_start
+
+boot_drive       db 0
+stage2_sectors   dw 0
+kernel_sectors   dw 0
+kernel_entry     dd 0

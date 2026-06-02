@@ -10,29 +10,48 @@ start:
     mov sp, 0x7C00
     sti
 
-    mov [boot_drive], dl
+    mov [boot_drive], dl      ; preserve boot drive
 
-    ; Load stage2 (starting at LBA 1) to 0000:8000
-    mov ax, 0x0000
-    mov es, ax
-    mov bx, 0x8000
-
+    ; --- Read header (sector 2) into 0x7E00 ---
+    mov ah, 0x02              ; BIOS read sectors
+    mov al, 1                 ; 1 sector (header)
+    mov ch, 0                 ; cylinder 0
+    mov dh, 0                 ; head 0
+    mov cl, 2                 ; sector 2 (header)
+    mov bx, 0x7E00
     mov dl, [boot_drive]
-    mov ah, 0x02            ; INT 13h read
-    mov al, STAGE2_SECTORS  ; number of sectors
-    mov ch, 0               ; cylinder 0
-    mov dh, 0               ; head 0
-    mov cl, 2               ; sector 2 (1 = boot, 2 = stage2 start)
     int 0x13
     jc disk_error
 
-    jmp 0x0000:0x8000       ; jump to stage2
+    ; header layout:
+    ; [0:2] = stage2_sectors (uint16)
+    ; [2:4] = kernel_sectors (uint16)
+    mov si, 0x7E00
+    mov ax, [si]              ; stage2_sectors
+    mov [stage2_sectors], ax
+
+    ; --- Load stage2 starting at sector 3 into 0x0000:0x8000 ---
+    xor ax, ax
+    mov es, ax
+    mov bx, 0x8000
+
+    mov ah, 0x02
+    mov al, byte [stage2_sectors] ; low byte is enough for floppy
+    mov ch, 0
+    mov dh, 0
+    mov cl, 3                  ; stage2 starts at sector 3
+    mov dl, [boot_drive]
+    int 0x13
+    jc disk_error
+
+    ; --- Jump to stage2 at 0x0000:0x8000 ---
+    jmp 0x0000:0x8000
 
 disk_error:
     jmp disk_error
 
-boot_drive db 0
-STAGE2_SECTORS equ 4        ; adjust if stage2 grows
+boot_drive      db 0
+stage2_sectors  dw 0
 
-times 510-($-$$) db 0
+times 510 - ($ - $$) db 0
 dw 0xAA55
