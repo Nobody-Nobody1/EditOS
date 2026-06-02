@@ -1,15 +1,32 @@
 BITS 16
 ORG 0x8000
 
+STAGE2_SECTORS  equ 4        ; must match disk layout
+KERNEL_SECTORS  equ 8        ; adjust if kernel grows
+
 start_stage2:
-    ; Prove we’re in stage2
+    ; Just to prove we’re here
     mov al, 'S'
     mov ah, 0x0E
     int 0x10
 
-    ; VGA 13h
-    mov ax, 0x0013
+    ; Text mode so kernel text is visible
+    mov ax, 0x0003
     int 0x10
+
+    ; ---- Load kernel to 0x00010000 (0x1000:0000) ----
+    mov ax, 0x1000
+    mov es, ax
+    xor bx, bx
+
+    ; DL still holds boot drive from BIOS
+    mov ah, 0x02              ; read sectors
+    mov al, KERNEL_SECTORS    ; how many
+    mov ch, 0                 ; cylinder 0
+    mov dh, 0                 ; head 0
+    mov cl, 2 + STAGE2_SECTORS ; sector after stage2
+    int 0x13
+    jc disk_error
 
     ; Enable A20 (best effort)
     mov ax, 0x2401
@@ -25,6 +42,9 @@ start_stage2:
     mov cr0, eax
     jmp 0x08:pm_entry
 
+disk_error:
+    jmp disk_error
+
 ; -------- 32-bit code --------
 BITS 32
 pm_entry:
@@ -36,11 +56,9 @@ pm_entry:
 
     mov esp, 0x90000
 
-    ; Flat write to VGA memory at 0xA0000
-    mov edi, 0xA0000
-    mov ecx, 320*200
-    mov al, 0x04          ; red-ish
-    rep stosb
+    ; Jump to kernel entry at 0x00010000
+    mov eax, 0x00010000
+    jmp eax
 
 .hang:
     jmp .hang

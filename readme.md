@@ -1,5 +1,5 @@
 # EditOS
-
+- needs updating due to full file wipe and reset of progress
 ## OS info
 - It implements it's own filesystem so it's possible to create, edit and delete files without file permissions
 - Intentionally built to have no permission set since the User should own it fully
