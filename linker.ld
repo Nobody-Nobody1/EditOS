@@ -1,7 +1,8 @@
-ENTRY(kernel_main)
+ENTRY(kernel_entry)
 
-SECTIONS {
-    . = 0x00010000;
+SECTIONS
+{
+    . = 0x00010000;   /* physical address where Stage2 jumps */
 
     .text : {
         *(.text*)

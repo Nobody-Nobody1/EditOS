@@ -4,6 +4,11 @@
 #include "textmode.h"
 #include "pymini.h"
 
+void pymini_run(const char* src) {
+    tm_write_line("pymini_run() called!", TM_MAKE_ATTR(TM_YELLOW, TM_BLUE));
+    tm_write_line(src, TM_MAKE_ATTR(TM_WHITE, TM_BLUE));
+}
+
 // simple variable table
 typedef struct {
     char name[32];

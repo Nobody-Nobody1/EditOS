@@ -1,117 +1,120 @@
 import os
+import shutil
 import subprocess
-import math
 
-SRC = "src"
-INCLUDE = "include"
-BUILD = "build"
+SRC_DIR = "src"
+BUILD_DIR = "build"
 
+DISK_TEMPLATE = "fat32_template.img"
 DISK_IMG = "disk.img"
-SECTOR_SIZE = 512
 
-def run(cmd, capture_output=False):
+def run(cmd):
     print(">>", cmd)
-    if capture_output:
-        result = subprocess.run(cmd, shell=True, check=True,
-                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-        return result.stdout
-    else:
-        subprocess.run(cmd, shell=True, check=True)
-        return None
+    subprocess.run(cmd, shell=True, check=True)
 
-def sectors_needed(size):
-    return math.ceil(size / SECTOR_SIZE)
+def write_lba(disk, lba, data):
+    disk.seek(lba * 512)
+    disk.write(data)
 
-def pad(data, sectors):
-    return data.ljust(sectors * SECTOR_SIZE, b"\x00")
+def build_all_c():
+    print("=== Building all C files ===")
+    objects = []
+    for f in os.listdir(SRC_DIR):
+        if f.endswith(".c"):
+            src = os.path.join(SRC_DIR, f)
+            obj = os.path.join(BUILD_DIR, f.replace(".c", ".o"))
+            run(f"i686-elf-gcc -ffreestanding -m32 -Iinclude -c {src} -o {obj}")
+            objects.append(obj)
+    return objects
 
-def get_kernel_entry(kernel_elf):
-    out = run(f"i686-elf-objdump -f {kernel_elf}", capture_output=True)
-    for line in out.splitlines():
-        line = line.strip()
-        if line.startswith("start address"):
-            return int(line.split()[-1], 16)
-    raise RuntimeError("Could not find kernel entry point")
+def build_kernel_entry():
+    print("=== Building kernel_entry.asm ===")
+    src = os.path.join(SRC_DIR, "kernel_entry.asm")
+    out = os.path.join(BUILD_DIR, "kernel_entry.o")
+    run(f"nasm -f elf32 {src} -o {out}")
+    return out
 
-def main():
-    os.makedirs(BUILD, exist_ok=True)
+def build_stage2_and_boot():
+    print("=== Building boot.asm + stage2.asm ===")
+    asm_bins = {}
 
-    asm_files = [f for f in os.listdir(SRC) if f.endswith(".asm")]
-    c_files   = [f for f in os.listdir(SRC) if f.endswith(".c")]
+    for f in ["boot.asm", "stage2.asm"]:
+        src = os.path.join(SRC_DIR, f)
+        out = os.path.join(BUILD_DIR, f.replace(".asm", ".bin"))
+        run(f"nasm -f bin {src} -o {out}")
+        asm_bins[f] = out
 
-    stage1_bin = f"{BUILD}/stage1.bin"
-    stage2_bin = f"{BUILD}/stage2.bin"
+    return asm_bins
 
-    # --- Assemble ASM files ---
-    for f in asm_files:
-        out = f"{BUILD}/{f.replace('.asm', '.bin')}"
-        print(f"Assembling {f} -> {out}")
-        run(f"nasm -f bin {SRC}/{f} -o {out}")
+def build_kernel(c_objects, kernel_entry_obj):
+    print("=== Linking kernel ===")
+    obj_list = " ".join(c_objects + [kernel_entry_obj])
 
-    if not os.path.exists(stage1_bin):
-        raise Exception("stage1.asm must assemble to stage1.bin")
-    if not os.path.exists(stage2_bin):
-        raise Exception("stage2.asm must assemble to stage2.bin")
+    kernel_elf = os.path.join(BUILD_DIR, "kernel.elf")
+    kernel_bin = os.path.join(BUILD_DIR, "kernel.bin")
 
-    # --- Compile C files ---
-    obj_files = []
-    for f in c_files:
-        out = f"{BUILD}/{f.replace('.c', '.o')}"
-        print(f"Compiling {f} -> {out}")
-        run(f"i686-elf-gcc -ffreestanding -m32 -I{INCLUDE} -I{SRC} -c {SRC}/{f} -o {out}")
-        obj_files.append(out)
-
-    # --- Link kernel ---
-    kernel_elf = f"{BUILD}/kernel.elf"
-    kernel_bin = f"{BUILD}/kernel.bin"
-
-    objs = " ".join(obj_files)
-    run(f"i686-elf-ld -T linker.ld -o {kernel_elf} {objs}")
+    run(f"i686-elf-ld -T linker.ld -nostdlib -o {kernel_elf} {obj_list}")
     run(f"i686-elf-objcopy -O binary {kernel_elf} {kernel_bin}")
 
-    # --- Sector counts ---
-    stage2_size = os.path.getsize(stage2_bin)
-    kernel_size = os.path.getsize(kernel_bin)
+    return kernel_bin
 
-    stage2_sectors = sectors_needed(stage2_size)
-    kernel_sectors = sectors_needed(kernel_size)
+def build_disk(asm_bins):
+    print("=== Building disk image ===")
 
-    print(f"Stage2: {stage2_size} bytes → {stage2_sectors} sectors")
-    print(f"Kernel: {kernel_size} bytes → {kernel_sectors} sectors")
+    if not os.path.exists(DISK_TEMPLATE):
+        raise FileNotFoundError("fat32_template.img missing!")
 
-    # --- Kernel entry point ---
-    kernel_entry = get_kernel_entry(kernel_elf)
-    print(f"Kernel entry: 0x{kernel_entry:08X}")
+    shutil.copyfile(DISK_TEMPLATE, DISK_IMG)
 
-    # --- Build header (sector 2) ---
-    header = bytearray(SECTOR_SIZE)
-    header[0:2] = stage2_sectors.to_bytes(2, "little")
-    header[2:4] = kernel_sectors.to_bytes(2, "little")
-    header[4:8] = kernel_entry.to_bytes(4, "little")
+    with open(DISK_IMG, "r+b") as d:
 
-    # --- Build disk image ---
-    print(">> Building disk image...")
-    with open(DISK_IMG, "wb") as d:
-        # Stage1 (boot sector)
-        with open(stage1_bin, "rb") as f:
-            d.write(f.read().ljust(SECTOR_SIZE, b"\x00"))
-
-        # Header (sector 2)
-        d.write(header)
+        # Boot sector
+        print("Writing boot sector (LBA 0)")
+        boot_bin = asm_bins["boot.asm"]
+        with open(boot_bin, "rb") as b:
+            data = b.read().ljust(512, b"\x00")
+            write_lba(d, 0, data)
 
         # Stage2
-        with open(stage2_bin, "rb") as f:
-            d.write(pad(f.read(), stage2_sectors))
+        print("Writing stage2 (LBA 2)")
+        stage2_bin = asm_bins["stage2.asm"]
+        with open(stage2_bin, "rb") as s:
+            data = s.read()
+            if len(data) % 512 != 0:
+                data += b"\x00" * (512 - (len(data) % 512))
+            for i in range(0, len(data), 512):
+                write_lba(d, 2 + i // 512, data[i:i+512])
 
-        # Kernel
-        with open(kernel_bin, "rb") as f:
-            d.write(pad(f.read(), kernel_sectors))
+        # NOTE: Kernel is NOT written here anymore.
+        # It is already inside the FAT32 filesystem via fat32_inject.py.
 
-    print(">> Disk image built successfully!")
-    print(f"Layout: header=1 sector, stage2={stage2_sectors}, kernel={kernel_sectors}")
+def run_qemu():
+    print("=== Running QEMU ===")
+    run(f"qemu-system-i386 -drive file={DISK_IMG},format=raw")
 
-    # --- Run QEMU ---
-    run(f"qemu-system-i386 -fda {DISK_IMG} -boot a")
+def main():
+    os.makedirs(BUILD_DIR, exist_ok=True)
+
+    # 1. Build C files
+    c_objects = build_all_c()
+
+    # 2. Build kernel_entry.asm
+    kernel_entry_obj = build_kernel_entry()
+
+    # 3. Link kernel
+    kernel_bin = build_kernel(c_objects, kernel_entry_obj)
+
+    # 4. Inject kernel into FAT32 + generate kernel_info.inc
+    run(f"python tools/fat32_inject.py {DISK_TEMPLATE} {kernel_bin} src/kernel_info.inc")
+
+    # 5. Build boot.asm + stage2.asm (now kernel_info.inc exists!)
+    asm_bins = build_stage2_and_boot()
+
+    # 6. Build final disk image
+    build_disk(asm_bins)
+
+    # 7. Run QEMU
+    run_qemu()
 
 if __name__ == "__main__":
     main()

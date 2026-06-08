@@ -1,11 +1,24 @@
-#include "pymini.h"
-#include "textmode.h"
+#include <stdint.h>
 
-void kernel_main(void) {
-    tm_clear(TM_MAKE_ATTR(TM_WHITE, TM_BLUE));
+#define VGA_MEMORY 0xB8000
+#define VGA_WIDTH 80
 
-    pymini_init();
-    pymini_repl();
+static uint16_t* vga = (uint16_t*)VGA_MEMORY;
+static int cursor = 0;
 
-    while (1) {}
+void vga_put(char c, uint8_t color) {
+    if (c == '\n') {
+        cursor = (cursor / VGA_WIDTH + 1) * VGA_WIDTH;
+        return;
+    }
+    vga[cursor++] = (color << 8) | c;
+}
+
+void vga_print(const char* s, uint8_t color) {
+    while (*s) vga_put(*s++, color);
+}
+
+void kernel_main() {
+    vga_print("[KERNEL] EditOS kernel started\n", 0x0A);
+    vga_print("[KERNEL] VGA text mode OK\n", 0x0A);
 }
