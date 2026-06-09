@@ -83,7 +83,7 @@ start:
     mov [data_lba], eax
 
 ; ----------------------------
-; Load FAT into memory
+; Load first part of FAT into memory
 ; ----------------------------
     mov ax, FATBUF_SEG
     mov es, ax
@@ -91,7 +91,7 @@ start:
 
     mov byte [dap_size], 16
     mov byte [dap_reserved], 0
-    mov ax, [fatsz]          ; low 16 bits are enough for this image
+    mov ax, 32              ; read 32 sectors of FAT
     mov [dap_num], ax
     mov word [dap_buf], bx
     mov word [dap_bufseg], es
