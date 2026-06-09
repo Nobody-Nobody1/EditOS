@@ -1,5 +1,0 @@
-{
-    "files.associations": {
-        "**/kernel_entry.asm": "elf32"
-    }
-}

@@ -1,1 +1,0 @@
-%define KERNEL_START_CLUSTER 36
