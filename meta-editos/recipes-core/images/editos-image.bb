@@ -9,3 +9,5 @@ IMAGE_INSTALL += " \
     ${ROOTFS_PKGMANAGE} \
 "
 IMAGE_INSTALL:append = " python3 python3-pip"
+
+//test for git repo properly working
