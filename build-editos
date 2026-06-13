@@ -1,0 +1,23 @@
+#!/bin/bash
+
+cd ~/poky
+source oe-init-build-env >/dev/null
+
+if [ "$1" = "cleanall" ]; then
+    echo "Cleaning EditOS image..."
+    bitbake -c cleanall editos-image
+    echo "Clean complete."
+
+elif [ "$1" = "cleanstate" ]; then
+    echo "Cleaning Sstate for EditOS image..."
+    bitbake -c cleansstate editos-image
+    echo "Sstate Clean Complete"
+
+elif [ "$1" = "fast" ]; then
+    echo "Running fast rebuild..."
+    bitbake editos-image -c rootfs
+
+else
+    echo "Building EditOS image..."
+    bitbake editos-image
+fi
