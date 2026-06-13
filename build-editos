@@ -3,15 +3,29 @@
 cd ~/poky
 source oe-init-build-env >/dev/null
 
+# Force recipe parsing so clean tasks don't fail
+bitbake editos-image --runall=fetch >/dev/null 2>&1
+
+# Help menu FIRST
+if [ "$1" = "help" ]; then
+    echo "Usage:"
+    echo "  ./build-editos             # normal build"
+    echo "  ./build-editos fast        # quick rebuild"
+    echo "  ./build-editos cleanall    # wipe everything"
+    echo "  ./build-editos cleanstate  # wipe sstate only"
+    exit 0
+fi
+
+# Main commands
 if [ "$1" = "cleanall" ]; then
     echo "Cleaning EditOS image..."
     bitbake -c cleanall editos-image
     echo "Clean complete."
 
 elif [ "$1" = "cleanstate" ]; then
-    echo "Cleaning Sstate for EditOS image..."
-    bitbake -c cleansstate editos-image
-    echo "Sstate Clean Complete"
+    echo "Cleaning sstate for all packages..."
+    bitbake -c cleansstate world
+    echo "sstate Clean Complete"
 
 elif [ "$1" = "fast" ]; then
     echo "Running fast rebuild..."
