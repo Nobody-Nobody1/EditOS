@@ -1,0 +1,10 @@
+[Unit]
+Description=Start EditOS GUI
+After=multi-user.target
+
+[Service]
+ExecStart=/usr/bin/startx /usr/bin/editos-gui
+Restart=always
+
+[Install]
+WantedBy=graphical.target

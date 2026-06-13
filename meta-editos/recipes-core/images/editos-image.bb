@@ -11,4 +11,9 @@ IMAGE_INSTALL:append = " \
     ${ROOTFS_PKGMANAGE} \
     python3 \
     python3-pip \
+    xserver-xorg \
+    xinit \
+    python3-tkinter \
 "
+
+IMAGE_INSTALL:append = " editos-gui "
