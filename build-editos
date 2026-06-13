@@ -24,7 +24,7 @@ if [ "$1" = "cleanall" ]; then
 
 elif [ "$1" = "cleanstate" ]; then
     echo "Cleaning sstate for all packages..."
-    bitbake -c cleansstate world
+    bitbake -c cleansstate editos-image
     echo "sstate Clean Complete"
 
 elif [ "$1" = "fast" ]; then
