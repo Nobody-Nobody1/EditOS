@@ -4,8 +4,11 @@ LICENSE = "MIT"
 
 inherit core-image
 
-IMAGE_INSTALL += " \
+EXTRA_IMAGE_FEATURES += "debug-tweaks"
+
+IMAGE_INSTALL:append = " \
     packagegroup-core-boot \
     ${ROOTFS_PKGMANAGE} \
+    python3 \
+    python3-pip \
 "
-IMAGE_INSTALL:append = " python3 python3-pip"
