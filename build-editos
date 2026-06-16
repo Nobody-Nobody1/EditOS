@@ -1,37 +1,151 @@
 #!/bin/bash
 
-cd ~/poky
+POKY="$HOME/poky"
+DOWNLOADS="$HOME/yocto-downloads"
+
+RED="\033[0;31m"
+GREEN="\033[0;32m"
+YELLOW="\033[0;33m"
+BLUE="\033[0;34m"
+RESET="\033[0m"
+
+info()  { echo -e "${BLUE}[*]${RESET} $*"; }
+ok()    { echo -e "${GREEN}[✓]${RESET} $*"; }
+warn()  { echo -e "${YELLOW}[!]${RESET} $*"; }
+err()   { echo -e "${RED}[✗]${RESET} $*"; }
+
+spinner() {
+    local pid=$1
+    local delay=0.1
+    local spin='|/-\'
+    while kill -0 "$pid" 2>/dev/null; do
+        for i in $(seq 0 3); do
+            printf "\r[%c] Building..." "${spin:$i:1}"
+            sleep $delay
+        done
+    done
+    printf "\r[✓] Build step finished.     \n"
+}
+
+fix_corrupted_downloads() {
+    info "Cleaning corrupted downloads…"
+    mkdir -p "$DOWNLOADS"
+
+    find "$DOWNLOADS" -type f -name "*.lock" -delete
+    find "$DOWNLOADS" -type f -size 0 -delete
+
+    for f in "$DOWNLOADS"/*; do
+        [ -f "$f" ] || continue
+        case "$f" in
+            *.tar.xz)
+                if ! xz -t "$f" >/dev/null 2>&1; then
+                    err "Removing corrupted: $f"
+                    rm -f "$f"
+                fi
+                ;;
+            *.tar.gz)
+                if ! tar -tzf "$f" >/dev/null 2>&1; then
+                    err "Removing corrupted: $f"
+                    rm -f "$f"
+                fi
+                ;;
+            *.zip)
+                if ! unzip -t "$f" >/dev/null 2>&1; then
+                    err "Removing corrupted: $f"
+                    rm -f "$f"
+                fi
+                ;;
+        esac
+    done
+
+    ok "Download cleanup complete."
+}
+
+inject_fallback_mirrors() {
+    CONF="$POKY/build/conf/local.conf"
+    if ! grep -q "BB_FETCH_PREMIRRORS" "$CONF"; then
+        warn "Injecting fallback mirrors into local.conf…"
+        cat >> "$CONF" <<EOF
+
+# Added automatically by build-editos
+BB_FETCH_PREMIRRORS += ".* https://mirrors.edge.kernel.org/pub/linux/libs/security/linux-privs/libcap2/ \n"
+BB_FETCH_PREMIRRORS += ".* https://ftp.gnu.org/gnu/gnutls/ \n"
+BB_FETCH_PREMIRRORS += ".* https://curl.se/download/ \n"
+
+EOF
+        ok "Fallback mirrors added."
+    fi
+}
+
+auto_fix_recipe() {
+    warn "Trying to automatically fix the failed recipe…"
+
+    LOGFILE=$(ls -t "$POKY"/build/tmp/work*/**/temp/log.do_unpack.* 2>/dev/null | head -n 1)
+    [ -z "$LOGFILE" ] && { err "No unpack logs found."; return 1; }
+
+    RECIPE=$(echo "$LOGFILE" | sed -E 's#.*/work.*/([^/]+)/[^/]+/temp/.*#\1#')
+    [ -z "$RECIPE" ] && { err "Could not determine failed recipe."; return 1; }
+
+    warn "Detected failed recipe: $RECIPE"
+
+    info "Cleaning recipe: $RECIPE"
+    bitbake -c cleanall "$RECIPE" || true
+
+    info "Removing old downloads for $RECIPE…"
+    rm -f "$DOWNLOADS"/*"$RECIPE"* 2>/dev/null || true
+
+    inject_fallback_mirrors
+
+    info "Re-fetching sources for $RECIPE…"
+    if ! bitbake "$RECIPE" -c fetch --force; then
+        err "Fetch failed for $RECIPE."
+        return 1
+    fi
+
+    ok "Fetch succeeded for $RECIPE."
+    return 0
+}
+
+auto_repair_failed_recipes() {
+    warn "Build failed — scanning for failed recipes…"
+    auto_fix_recipe && return 0
+    err "Auto-repair failed."
+    return 1
+}
+
+run_with_retry() {
+    local attempts=0
+    local max_attempts=10
+
+    while [ $attempts -lt $max_attempts ]; do
+        attempts=$((attempts+1))
+        info "Attempt $attempts of $max_attempts…"
+
+        bitbake editos-image &
+        local pid=$!
+        spinner $pid
+        wait $pid
+        local status=$?
+
+        if [ $status -eq 0 ]; then
+            ok "Build succeeded."
+            return 0
+        fi
+
+        warn "Build failed (exit $status). Attempting auto-repair…"
+        auto_repair_failed_recipes || break
+    done
+
+    err "Build failed after $max_attempts attempts."
+    return 1
+}
+
+cd "$POKY"
+set -eo pipefail
 source oe-init-build-env >/dev/null
 
-# Force recipe parsing so clean tasks don't fail
-bitbake editos-image --runall=fetch >/dev/null 2>&1
+info "Cleaning corrupted downloads before build…"
+fix_corrupted_downloads
 
-# Help menu FIRST
-if [ "$1" = "help" ]; then
-    echo "Usage:"
-    echo "  ./build-editos             # normal build"
-    echo "  ./build-editos fast        # quick rebuild"
-    echo "  ./build-editos cleanall    # wipe everything"
-    echo "  ./build-editos cleanstate  # wipe sstate only"
-    exit 0
-fi
-
-# Main commands
-if [ "$1" = "cleanall" ]; then
-    echo "Cleaning EditOS image..."
-    bitbake -c cleanall editos-image
-    echo "Clean complete."
-
-elif [ "$1" = "cleanstate" ]; then
-    echo "Cleaning sstate for all packages..."
-    bitbake -c cleansstate editos-image
-    echo "sstate Clean Complete"
-
-elif [ "$1" = "fast" ]; then
-    echo "Running fast rebuild..."
-    bitbake editos-image -c rootfs
-
-else
-    echo "Building EditOS image..."
-    bitbake editos-image
-fi
+info "Building EditOS image with auto-repair + auto-fetch + retry…"
+run_with_retry
