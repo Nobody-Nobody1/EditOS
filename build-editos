@@ -9,7 +9,37 @@ cd "$POKY"
 # Enter Yocto build environment
 source oe-init-build-env >/dev/null
 
-# cd ~/poky; source oe-init-build-env >/dev/null
+echo "Starting EditOS build with auto-repair enabled..."
 
-# Build the image directly
-bitbake editos-image
+while true; do
+    echo ">>> Running bitbake editos-image..."
+    if bitbake editos-image; then
+        echo ">>> Build succeeded!"
+        exit 0
+    fi
+
+    echo ">>> Build failed. Attempting automatic repair..."
+
+    # Extract the failing recipe from the last log
+    FAIL=$(grep -R "task failed:" -m1 $BUILDDIR/tmp/log/cooker/* | sed 's/.*: //; s/:.*//')
+
+    if [ -z "$FAIL" ]; then
+        echo ">>> Could not detect failing recipe. Stopping."
+        exit 1
+    fi
+
+    echo ">>> Detected failing recipe: $FAIL"
+
+    echo ">>> Cleaning and re-fetching $FAIL..."
+    bitbake -c cleanall $FAIL || true
+    bitbake -c fetch $FAIL || true
+    bitbake -c unpack $FAIL || true
+
+    echo ">>> Rebuilding $FAIL..."
+    if ! bitbake $FAIL; then
+        echo ">>> Automatic repair failed for $FAIL. Stopping."
+        exit 1
+    fi
+
+    echo ">>> Repair successful. Restarting full build..."
+done
