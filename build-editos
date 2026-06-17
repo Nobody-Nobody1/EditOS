@@ -9,5 +9,7 @@ cd "$POKY"
 # Enter Yocto build environment
 source oe-init-build-env >/dev/null
 
+# cd ~/poky; source oe-init-build-env >/dev/null
+
 # Build the image directly
 bitbake editos-image
