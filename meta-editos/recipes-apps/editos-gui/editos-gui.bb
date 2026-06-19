@@ -12,6 +12,7 @@ S = "${WORKDIR}"
 inherit systemd
 
 SYSTEMD_SERVICE:${PN} = "editos-gui.service"
+SYSTEMD_AUTO_ENABLE = "enable"
 
 do_install() {
     install -d ${D}/usr/bin
