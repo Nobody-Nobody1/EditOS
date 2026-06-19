@@ -5,8 +5,6 @@ set -e
 POKY="$HOME/poky"
 
 cd "$POKY"
-
-# Enter Yocto build environment
 source oe-init-build-env >/dev/null
 
 echo "Starting EditOS build with auto-repair enabled..."
@@ -20,24 +18,45 @@ while true; do
 
     echo ">>> Build failed. Attempting automatic repair..."
 
-    # Extract the failing recipe from the last log
-    FAIL=$(grep -R "task failed:" -m1 $BUILDDIR/tmp/log/cooker/* | sed 's/.*: //; s/:.*//')
+    # Find the newest cooker log file inside the machine directory
+    COOKER_DIR="$BUILDDIR/tmp/log/cooker"
+    MACHINE_DIR=$(ls -td "$COOKER_DIR"/*/ | head -n1)
+    LASTLOG=$(ls -t "$MACHINE_DIR"/*.log | head -n1)
 
-    if [ -z "$FAIL" ]; then
-        echo ">>> Could not detect failing recipe. Stopping."
+    if [ ! -f "$LASTLOG" ]; then
+        echo ">>> No cooker log file found. Stopping."
         exit 1
     fi
 
-    echo ">>> Detected failing recipe: $FAIL"
+    # Extract the failing task line
+    FAIL_LINE=$(grep -m1 "ERROR: Task (" "$LASTLOG")
 
-    echo ">>> Cleaning and re-fetching $FAIL..."
-    bitbake -c cleanall $FAIL || true
-    bitbake -c fetch $FAIL || true
-    bitbake -c unpack $FAIL || true
+    if [ -z "$FAIL_LINE" ]; then
+        echo ">>> Could not detect failing task. Stopping."
+        exit 1
+    fi
 
-    echo ">>> Rebuilding $FAIL..."
-    if ! bitbake $FAIL; then
-        echo ">>> Automatic repair failed for $FAIL. Stopping."
+    # Extract .bb path from: ERROR: Task (/path/to/recipe.bb:do_...) failed
+    BBPATH=$(echo "$FAIL_LINE" | sed -E 's/.*Task \(([^:]+):.*/\1/')
+
+    # Extract recipe name (strip path + .bb)
+    RECIPE=$(basename "$BBPATH" .bb)
+
+    if [ -z "$RECIPE" ]; then
+        echo ">>> Could not determine recipe name. Stopping."
+        exit 1
+    fi
+
+    echo ">>> Detected failing recipe: $RECIPE"
+
+    echo ">>> Cleaning and re-fetching $RECIPE..."
+    bitbake -c cleanall "$RECIPE" || true
+    bitbake -c fetch "$RECIPE" || true
+    bitbake -c unpack "$RECIPE" || true
+
+    echo ">>> Rebuilding $RECIPE..."
+    if ! bitbake "$RECIPE"; then
+        echo ">>> Automatic repair failed for $RECIPE. Stopping."
         exit 1
     fi
 
