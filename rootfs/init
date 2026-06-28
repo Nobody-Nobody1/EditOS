@@ -1,9 +1,12 @@
-cat > rootfs/init << 'EOF'
 #!/bin/sh
-echo ">>> EditOS initramfs is running!"
 
-mount -t proc none /proc
-mount -t sysfs none /sys
-mount -t devtmpfs none /dev
+# Mount basic filesystems
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
 
+# Optional: say hello
+echo "=== EditOS init ==="
+echo "Shell is /bin/sh"
+
+# Drop into a shell
 exec /bin/sh
