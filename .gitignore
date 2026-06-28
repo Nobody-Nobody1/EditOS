@@ -2,14 +2,6 @@
 rootfs/*
 !rootfs/.keep
 
-# Ignore build artifacts and images
-artifacts/
-*.img
-*.iso
-*.cpio
-*.cpio.gz
-*.gz
-
 # Ignore BusyBox build outputs
 busybox/_install/
 busybox/busybox_unstripped
@@ -24,4 +16,3 @@ mnt/
 *.tmp
 *.log
 *.bak
-rootfs/bin/sh

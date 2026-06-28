@@ -1,20 +1,35 @@
 # EditOS Makefile
-# Targets: make build, make run, make save
+# Stable targets: busybox, build, run, save, testinitramfs, clean
 
-BUILD_SCRIPT = ./build-image.sh
-SAVE_SCRIPT  = ./save-all.sh
-IMAGE        = tinyos.img
+IMAGE = tinyos.img
+BUSYBOX_DIR = busybox-1.36.1
+BUSYBOX_SCRIPT = ./build-busybox-32.sh
 
 # Default target
-all: image
+all: build
 
-# Build the OS image
-build:
+# -------------------------------
+# Build BusyBox (32-bit static)
+# -------------------------------
+.PHONY: busybox
+busybox:
+	@echo "==> Building BusyBox..."
+	bash $(BUSYBOX_SCRIPT)
+	@echo "==> BusyBox build complete."
+
+# -------------------------------
+# Build the OS disk image
+# -------------------------------
+.PHONY: build
+build: busybox
 	@echo "==> Building EditOS image..."
-	bash $(BUILD_SCRIPT)
+	bash ./build-image.sh
 	@echo "==> Image build complete."
 
+# -------------------------------
 # Run EditOS in QEMU
+# -------------------------------
+.PHONY: run
 run: $(IMAGE)
 	@echo "==> Booting EditOS..."
 	qemu-system-x86_64 \
@@ -22,16 +37,28 @@ run: $(IMAGE)
         -drive file=$(IMAGE),format=raw \
         -nographic
 
-# Save kernel artifacts (clean old ones first)
+# -------------------------------
+# Save kernel artifacts
+# -------------------------------
+.PHONY: save
 save:
-	@echo "==> Cleaning old artifacts..."
-	rm -rf artifacts
-	mkdir -p artifacts
 	@echo "==> Saving kernel artifacts..."
-	bash $(SAVE_SCRIPT)
+	bash ./save-all.sh
 	@echo "==> Save complete."
 
+# -------------------------------
+# Test initramfs
+# -------------------------------
+.PHONY: testinitramfs
+testinitramfs:
+	@echo "==> Testing initramfs..."
+	bash ./test-initramfs.sh
+	@echo "==> Test complete."
+
+# -------------------------------
 # Clean build artifacts
+# -------------------------------
+.PHONY: clean
 clean:
 	@echo "==> Cleaning build artifacts..."
 	rm -f $(IMAGE)
