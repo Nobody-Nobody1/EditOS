@@ -1,0 +1,12 @@
+#!/bin/sh
+
+# Mount basic filesystems
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+
+# Optional: say hello
+echo "=== EditOS init ==="
+echo "Shell is /bin/sh"
+
+# Drop into a shell
+exec /bin/sh

@@ -30,10 +30,15 @@ sed -i 's/# CONFIG_SH is not set/CONFIG_SH=y/' .config
 sed -i 's/# CONFIG_ASH is not set/CONFIG_ASH=y/' .config
 sed -i 's/# CONFIG_INIT is not set/CONFIG_INIT=y/' .config
 
-# Enable mount + mkdir + mdev (required for /init)
+# Enable mount + mkdir + mdev
 sed -i 's/# CONFIG_MOUNT is not set/CONFIG_MOUNT=y/' .config
+sed -i 's/# CONFIG_FEATURE_MOUNT_HELPERS is not set/CONFIG_FEATURE_MOUNT_HELPERS=y/' .config
+sed -i 's/# CONFIG_FEATURE_MOUNT_VERBOSE is not set/CONFIG_FEATURE_MOUNT_VERBOSE=y/' .config
+
 sed -i 's/# CONFIG_MKDIR is not set/CONFIG_MKDIR=y/' .config
+
 sed -i 's/# CONFIG_MDEV is not set/CONFIG_MDEV=y/' .config
+sed -i 's/# CONFIG_FEATURE_MDEV_CONF is not set/CONFIG_FEATURE_MDEV_CONF=y/' .config
 
 # Disable broken networking applet (tc)
 sed -i 's/CONFIG_TC=y/# CONFIG_TC is not set/' .config

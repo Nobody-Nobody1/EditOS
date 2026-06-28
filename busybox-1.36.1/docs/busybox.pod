@@ -2589,6 +2589,7 @@ Mount a filesystem. Filesystem autodetection requires /proc.
 
 	-a		Mount all filesystems in fstab
 	-f		Dry run
+	-i		Don't run mount helper
 	-v		Verbose
 	-r		Read-only mount
 	-t FSTYPE[,...]	Filesystem type(s)
