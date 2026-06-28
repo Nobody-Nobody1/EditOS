@@ -1,23 +1,25 @@
-# --- Ensure Linux line endings ---
-*.sh        text eol=lf
-Makefile    text eol=lf
-*.mk        text eol=lf
-*.cfg       text eol=lf
-*.conf      text eol=lf
-*.c         text eol=lf
-*.h         text eol=lf
+# --- Force LF line endings for all text files ---
+* text eol=lf
 
-# --- Treat binary files correctly ---
-*.bin       binary
-*.img       binary
-*.gz        binary
-*.cpio      binary
-*.bzImage   binary
-busybox     binary
+# --- Shell scripts ---
+*.sh text eol=lf
 
-# --- Preserve symlinks (GitHub Desktop won't convert them) ---
-*           -text
-rootfs/bin/sh  symlink
+# --- Makefiles ---
+Makefile text eol=lf
 
-# --- Default to LF for everything else ---
-*           text=auto eol=lf
+# --- C source files ---
+*.c text eol=lf
+*.h text eol=lf
+
+# --- Treat binaries correctly ---
+*.bin binary
+*.img binary
+*.gz binary
+*.cpio binary
+*.cpio.gz binary
+
+# --- BusyBox binary ---
+busybox binary
+
+# --- Preserve symlinks ---
+* -text
