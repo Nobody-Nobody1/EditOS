@@ -24,3 +24,4 @@ mnt/
 *.tmp
 *.log
 *.bak
+rootfs/bin/sh
