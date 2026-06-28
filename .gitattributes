@@ -1,17 +1,13 @@
-# --- Line endings ---
-# Shell scripts, Makefiles, and config files must stay LF
+# --- Ensure Linux line endings ---
 *.sh        text eol=lf
 Makefile    text eol=lf
 *.mk        text eol=lf
 *.cfg       text eol=lf
 *.conf      text eol=lf
-
-# --- Source code ---
 *.c         text eol=lf
 *.h         text eol=lf
 
-# --- Binary files ---
-# Prevent GitHub Desktop from trying to convert or diff these
+# --- Treat binary files correctly ---
 *.bin       binary
 *.img       binary
 *.gz        binary
@@ -19,10 +15,9 @@ Makefile    text eol=lf
 *.bzImage   binary
 busybox     binary
 
-# --- Symlinks ---
-# Ensure symlinks stay symlinks (GitHub Desktop sometimes breaks them)
+# --- Preserve symlinks (GitHub Desktop won't convert them) ---
 *           -text
 rootfs/bin/sh  symlink
 
-# --- Prevent CRLF conversion globally in this repo ---
+# --- Default to LF for everything else ---
 *           text=auto eol=lf
