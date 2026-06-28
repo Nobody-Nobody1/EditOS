@@ -1,14 +1,16 @@
-# Ignore runtime root filesystem
+# Ignore runtime root filesystem (contains symlinks + binaries)
 rootfs/*
 !rootfs/.keep
 
-# Ignore disk images and initramfs
+# Ignore build artifacts and images
+artifacts/
 *.img
+*.iso
 *.cpio
 *.cpio.gz
 *.gz
 
-# Ignore BusyBox build artifacts
+# Ignore BusyBox build outputs
 busybox/_install/
 busybox/busybox_unstripped
 busybox/.config.old
@@ -17,7 +19,8 @@ busybox/.config.cmd
 # Ignore mount points
 mnt/
 
-# Ignore build junk
+# Ignore temporary or junk files
 *.o
 *.tmp
 *.log
+*.bak

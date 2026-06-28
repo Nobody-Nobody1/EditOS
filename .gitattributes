@@ -1,25 +1,25 @@
-# --- Force LF line endings for all text files ---
+# Force LF for all text files
 * text eol=lf
 
-# --- Shell scripts ---
+# Shell scripts
 *.sh text eol=lf
 
-# --- Makefiles ---
+# Makefiles
 Makefile text eol=lf
 
-# --- C source files ---
+# C source files
 *.c text eol=lf
 *.h text eol=lf
 
-# --- Treat binaries correctly ---
+# Treat binaries correctly
 *.bin binary
 *.img binary
 *.gz binary
 *.cpio binary
 *.cpio.gz binary
 
-# --- BusyBox binary ---
+# BusyBox binary
 busybox binary
 
-# --- Preserve symlinks ---
+# Do NOT touch symlinks
 * -text
