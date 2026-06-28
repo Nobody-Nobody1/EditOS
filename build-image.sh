@@ -3,13 +3,15 @@ set -e
 
 echo "[1] Creating initramfs..."
 
-# Clean old initramfs files
-echo "Cleaning old initramfs files..."
 rm -f artifacts/initramfs-*.cpio.gz
 
-# Create new initramfs
 NEW_INITRAMFS="initramfs.cpio.gz"
-find rootfs | cpio -H newc -o | gzip -9 > "$NEW_INITRAMFS"
+
+(
+    cd rootfs
+    find . | cpio -H newc -o | gzip -9 > ../$NEW_INITRAMFS
+)
+
 echo "Initramfs created: $NEW_INITRAMFS"
 
 echo "[2] Creating bootable disk image..."

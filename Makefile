@@ -1,5 +1,5 @@
 # EditOS Makefile
-# Targets: make image, make run, make save
+# Targets: make build, make run, make save
 
 BUILD_SCRIPT = ./build-image.sh
 SAVE_SCRIPT  = ./save-all.sh
@@ -9,7 +9,7 @@ IMAGE        = tinyos.img
 all: image
 
 # Build the OS image
-image:
+build:
 	@echo "==> Building EditOS image..."
 	bash $(BUILD_SCRIPT)
 	@echo "==> Image build complete."
