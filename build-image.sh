@@ -1,43 +1,55 @@
-#!/bin/sh
-
-# Stop on errors
+#!/bin/bash
 set -e
 
-# Paths
-KERNEL="kernel/bzImage"
-ROOTFS_DIR="rootfs"
-INITRAMFS="initramfs.cpio.gz"
-OUTPUT_IMG="tinyos.img"
-
 echo "[1] Creating initramfs..."
-cd "$ROOTFS_DIR"
-find . -print0 | cpio --null -ov --format=newc | gzip -9 > ../$INITRAMFS
-cd ..
+
+# Delete older initramfs files
+echo "Cleaning old initramfs files..."
+rm -f artifacts/initramfs-*.cpio.gz
+
+# Create new initramfs
+NEW_INITRAMFS="artifacts/initramfs-$(date +%Y%m%d-%H%M%S).cpio.gz"
+find rootfs | cpio -H newc -o | gzip -9 > "$NEW_INITRAMFS"
+
+LATEST_INITRAMFS="$NEW_INITRAMFS"
+echo "Initramfs created: $LATEST_INITRAMFS"
 
 echo "[2] Creating bootable disk image..."
-# Create a 64MB blank image
-dd if=/dev/zero of=$OUTPUT_IMG bs=1M count=64
+dd if=/dev/zero of=tinyos.img bs=1M count=64
+mkfs.ext2 -F tinyos.img
 
-# Format it as ext2 (simple + tiny)
-mkfs.ext2 $OUTPUT_IMG
+echo "[3] Installing rootfs into disk image..."
 
-echo "[3] Installing kernel + initramfs into image..."
-# Mount the image
+# Ensure mount directory exists
 mkdir -p mnt
-sudo mount -o loop $OUTPUT_IMG mnt
 
-# Copy kernel and initramfs
-sudo mkdir -p mnt/boot
-sudo cp $KERNEL mnt/boot/vmlinuz
-sudo cp $INITRAMFS mnt/boot/initramfs.cpio.gz
+# If mnt is already mounted, unmount it
+if mountpoint -q mnt; then
+    echo "mnt is already mounted — unmounting..."
+    sudo umount mnt
+fi
 
-# Install a simple bootloader (syslinux)
-sudo syslinux --install $OUTPUT_IMG
-
-# Unmount
+sudo mount -o loop tinyos.img mnt
+sudo cp -a rootfs/* mnt/
 sudo umount mnt
-rmdir mnt
+echo "Rootfs installed."
 
-echo "Done!"
-echo "Boot with:"
-echo "qemu-system-i386 -kernel $KERNEL -initrd $INITRAMFS"
+echo "[4] Installing kernel + initramfs into image..."
+
+LATEST_KERNEL=$(ls -t artifacts/bzImage-* 2>/dev/null | head -n 1)
+
+if [ -z "$LATEST_KERNEL" ]; then
+    echo "Error: No bzImage found in artifacts/"
+    exit 1
+fi
+
+echo "Using kernel: $LATEST_KERNEL"
+echo "Using initramfs: $LATEST_INITRAMFS"
+
+sudo mount -o loop tinyos.img mnt
+sudo mkdir -p mnt/boot
+sudo cp "$LATEST_KERNEL" mnt/boot/bzImage
+sudo cp "$LATEST_INITRAMFS" mnt/boot/initramfs.cpio.gz
+sudo umount mnt
+
+echo "[5] Build complete!"
