@@ -1,25 +1,36 @@
 #!/bin/sh
 
-echo "=== EditOS init ==="
+# ============================
+#  EditOS init
+# ============================
 
-# BusyBox multi-call support
-export PATH=/bin:/sbin
+# Mount essential filesystems
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev
 
-# Mount essential virtual filesystems
-/bin/busybox mount -t proc proc /proc
-/bin/busybox mount -t sysfs sysfs /sys
-/bin/busybox mount -t devtmpfs devtmpfs /dev
+# Ensure required device nodes exist
+[ -e /dev/console ] || mknod /dev/console c 5 1
+[ -e /dev/tty ]     || mknod /dev/tty     c 5 0
+[ -e /dev/tty0 ]    || mknod /dev/tty0    c 4 0
 
-# Create basic device nodes if missing
-[ -e /dev/console ] || /bin/busybox mknod /dev/console c 5 1
-[ -e /dev/null ]    || /bin/busybox mknod /dev/null c 1 3
+# Pseudo-terminal support
+mkdir -p /dev/pts
+mount -t devpts devpts /dev/pts
 
-# Optional: run mdev to populate /dev
+# Ensure /proc/sys exists (fixes your hotplug error)
+mkdir -p /proc/sys/kernel
+
+# Set mdev as hotplug handler
 echo /sbin/mdev > /proc/sys/kernel/hotplug
-/bin/busybox mdev -s
 
-# Show boot message
+# Populate /dev
+mdev -s
+
+echo "=== EditOS init ==="
 echo "EditOS boot complete."
 
-# Drop to shell
-exec /bin/sh
+# ============================
+#  FIX TTY ISSUE
+# ============================
+exec /bin/cttyhack /bin/sh

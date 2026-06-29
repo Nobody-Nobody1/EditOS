@@ -20,8 +20,8 @@ busybox:
 # -------------------------------
 # Build the OS disk image
 # -------------------------------
-.PHONY: build
-build: busybox
+.PHONY: image
+image: busybox
 	@echo "==> Building EditOS image..."
 	bash ./build-image.sh
 	@echo "==> Image build complete."
@@ -73,7 +73,7 @@ full:
 	@echo "==> Running full EditOS build pipeline..."
 	$(MAKE) busybox
 	$(MAKE) testinitramfs
-	$(MAKE) build
+	$(MAKE) image
 	$(MAKE) run
 	@echo "==> Full pipeline complete."
 
