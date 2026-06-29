@@ -1,5 +1,5 @@
 # EditOS Makefile
-# Stable targets: busybox, build, run, save, testinitramfs, clean
+# Stable targets: busybox, build, run, save, testinitramfs, clean, full, userspace
 
 IMAGE = tinyos.img
 BUSYBOX_DIR = busybox-1.36.1
@@ -64,3 +64,24 @@ clean:
 	rm -f $(IMAGE)
 	rm -f artifacts/initramfs-*.cpio.gz
 	@echo "==> Clean complete."
+
+# -------------------------------
+# Full pipeline: BusyBox → Image → Test → Run
+# -------------------------------
+.PHONY: full
+full:
+	@echo "==> Running full EditOS build pipeline..."
+	$(MAKE) busybox
+	$(MAKE) testinitramfs
+	$(MAKE) build
+	$(MAKE) run
+	@echo "==> Full pipeline complete."
+
+# -------------------------------
+# Build userspace (Python, SDL2, apps)
+# -------------------------------
+.PHONY: userspace
+userspace:
+	@echo "==> Building userspace..."
+	$(MAKE) -C userspace all
+	@echo "==> Userspace build complete."

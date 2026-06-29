@@ -3,7 +3,7 @@ set -euo pipefail
 
 BUSYBOX_VERSION="1.36.1"
 SRC="busybox-${BUSYBOX_VERSION}"
-ROOTFS="rootfs/bin"
+ROOTFS="rootfs"
 
 echo "==> Installing 32-bit toolchain..."
 sudo dpkg --add-architecture i386
@@ -24,21 +24,42 @@ make defconfig
 
 # Enable static binary
 sed -i 's/# CONFIG_STATIC is not set/CONFIG_STATIC=y/' .config
+sed -i 's/CONFIG_STATIC=n/CONFIG_STATIC=y/' .config
 
 # Essential shell + init
 sed -i 's/# CONFIG_SH is not set/CONFIG_SH=y/' .config
 sed -i 's/# CONFIG_ASH is not set/CONFIG_ASH=y/' .config
 sed -i 's/# CONFIG_INIT is not set/CONFIG_INIT=y/' .config
+sed -i 's/CONFIG_INIT=n/CONFIG_INIT=y/' .config
 
-# Enable mount + mkdir + mdev
-sed -i 's/# CONFIG_MOUNT is not set/CONFIG_MOUNT=y/' .config
-sed -i 's/# CONFIG_FEATURE_MOUNT_HELPERS is not set/CONFIG_FEATURE_MOUNT_HELPERS=y/' .config
-sed -i 's/# CONFIG_FEATURE_MOUNT_VERBOSE is not set/CONFIG_FEATURE_MOUNT_VERBOSE=y/' .config
+# -------------------------------
+# Enable mount + helpers (all forms)
+# -------------------------------
+for opt in \
+    CONFIG_MOUNT \
+    CONFIG_FEATURE_MOUNT_HELPERS \
+    CONFIG_FEATURE_MOUNT_VERBOSE \
+    CONFIG_FEATURE_MOUNT_LOOP \
+    CONFIG_FEATURE_MOUNT_LABEL
+do
+    sed -i "s/# $opt is not set/$opt=y/" .config
+    sed -i "s/$opt=n/$opt=y/" .config
+done
 
+# -------------------------------
+# Enable mkdir
+# -------------------------------
 sed -i 's/# CONFIG_MKDIR is not set/CONFIG_MKDIR=y/' .config
+sed -i 's/CONFIG_MKDIR=n/CONFIG_MKDIR=y/' .config
 
+# -------------------------------
+# Enable mdev + mdev.conf
+# -------------------------------
 sed -i 's/# CONFIG_MDEV is not set/CONFIG_MDEV=y/' .config
+sed -i 's/CONFIG_MDEV=n/CONFIG_MDEV=y/' .config
+
 sed -i 's/# CONFIG_FEATURE_MDEV_CONF is not set/CONFIG_FEATURE_MDEV_CONF=y/' .config
+sed -i 's/CONFIG_FEATURE_MDEV_CONF=n/CONFIG_FEATURE_MDEV_CONF=y/' .config
 
 # Disable broken networking applet (tc)
 sed -i 's/CONFIG_TC=y/# CONFIG_TC is not set/' .config
@@ -54,13 +75,23 @@ if ! file busybox | grep -q "ELF 32-bit"; then
 fi
 
 echo "==> Installing BusyBox into rootfs..."
-cp busybox "../${ROOTFS}/busybox"
-chmod +x "../${ROOTFS}/busybox"
-ln -sf busybox "../${ROOTFS}/sh"
+mkdir -p "../${ROOTFS}/bin"
+cp busybox "../${ROOTFS}/bin/busybox"
+chmod +x "../${ROOTFS}/bin/busybox"
 
+# -------------------------------
+# Create ALL BusyBox applet symlinks
+# -------------------------------
+echo "==> Creating BusyBox symlinks..."
+cd "../${ROOTFS}/bin"
+./busybox --install -s .
+cd -
+
+# -------------------------------
 # Create /sbin/init symlink
-mkdir -p ../rootfs/sbin
-ln -sf ../init ../rootfs/sbin/init
+# -------------------------------
+mkdir -p "../${ROOTFS}/sbin"
+ln -sf ../init "../${ROOTFS}/sbin/init"
 
 cd ..
 
