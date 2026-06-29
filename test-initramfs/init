@@ -1,36 +1,33 @@
 #!/bin/sh
 
-# ============================
-#  EditOS init
-# ============================
+# EditOS init
 
-# Mount essential filesystems
+# Mount core filesystems
 mount -t proc proc /proc
 mount -t sysfs sysfs /sys
 mount -t devtmpfs devtmpfs /dev
 
-# Ensure required device nodes exist
+# Basic TTY devices
 [ -e /dev/console ] || mknod /dev/console c 5 1
 [ -e /dev/tty ]     || mknod /dev/tty     c 5 0
 [ -e /dev/tty0 ]    || mknod /dev/tty0    c 4 0
 
-# Pseudo-terminal support
+# Pseudo-terminals
 mkdir -p /dev/pts
 mount -t devpts devpts /dev/pts
 
-# Ensure /proc/sys exists (fixes your hotplug error)
+# Make sure /proc/sys/kernel exists *after* /proc is mounted
 mkdir -p /proc/sys/kernel
 
-# Set mdev as hotplug handler
+# Hotplug handler + populate /dev
 echo /sbin/mdev > /proc/sys/kernel/hotplug
-
-# Populate /dev
 mdev -s
 
 echo "=== EditOS init ==="
 echo "EditOS boot complete."
 
-# ============================
-#  FIX TTY ISSUE
-# ============================
-exec /bin/cttyhack /bin/sh
+# Attach shell to console
+/bin/cttyhack /bin/sh
+
+# Shutdown cleanly when shell exits
+poweroff -f

@@ -60,7 +60,7 @@ DEFAULT editos
 LABEL editos
     KERNEL /boot/bzImage
     INITRD /boot/initramfs.cpio.gz
-    APPEND console=ttyS0
+    APPEND console=tty0
 EOF
 
 # Install extlinux bootloader

@@ -27,15 +27,22 @@ image: busybox
 	@echo "==> Image build complete."
 
 # -------------------------------
-# Run EditOS in QEMU
+# Run EditOS in Windows QEMU
 # -------------------------------
 .PHONY: run
 run: $(IMAGE)
-	@echo "==> Booting EditOS..."
-	qemu-system-x86_64 \
-        -m 512M \
-        -drive file=$(IMAGE),format=raw \
-        -nographic
+	@echo "==> Booting EditOS using Windows QEMU..."
+
+	WIN_CMD="/mnt/c/Users/$(USER)/EditOS/run_qemu.cmd"
+
+	@if [ ! -f $(WIN_CMD) ]; then \
+        echo "ERROR: run_qemu.cmd not found at:"; \
+        echo "  $(WIN_CMD)"; \
+        echo "Create run_qemu.cmd inside your Windows home directory."; \
+        exit 1; \
+	fi
+
+	$(WIN_CMD) "\\\\wsl$\\Ubuntu\\home\\bibha\\EditOS\\tinyos.img"
 
 # -------------------------------
 # Save kernel artifacts
