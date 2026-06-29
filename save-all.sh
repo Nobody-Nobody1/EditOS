@@ -2,6 +2,9 @@
 
 # Where to save everything (safe for GitHub)
 DEST="./artifacts"
+
+# Clear old artifacts
+rm -rf "$DEST"
 mkdir -p "$DEST"
 
 # --- Autodetect kernel source directory ---
