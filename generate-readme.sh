@@ -3,6 +3,7 @@ set -euo pipefail
 
 MAKEFILE="Makefile"
 OUTFILE="README.md"
+PKGFILE="rootfs/var/lib/editos/packages.txt"
 
 echo "==> Generating README.md from Makefile targets..."
 
@@ -18,50 +19,20 @@ TARGETS=$(grep -E '^\.PHONY:' "$MAKEFILE" \
 # Descriptions for each target
 describe() {
     case "$1" in
-        busybox)
-            echo "Builds BusyBox (only if not already built)."
-            ;;
-        initramfs)
-            echo "Packages the rootfs into initramfs.cpio.gz."
-            ;;
-        image)
-            echo "Builds the EditOS disk image using the initramfs."
-            ;;
-        testinitramfs)
-            echo "Extracts and validates the initramfs contents."
-            ;;
-        run)
-            echo "Runs EditOS in QEMU."
-            ;;
-        debug)
-            echo "Runs EditOS in QEMU with GDB debugging enabled."
-            ;;
-        clean)
-            echo "Removes the disk image and initramfs."
-            ;;
-        save)
-            echo "Saves project state (custom script)."
-            ;;
-        full)
-            echo "Runs the full build pipeline: save → clean → image."
-            ;;
-        pkg)
-            echo "Installs a package using pkg-build (make pkg PKG=name)."
-            ;;
-        pkg-remove)
-            echo "Removes a package using pkg-build (make pkg-remove PKG=name)."
-            ;;
-        pkg-list)
-            echo "Lists installed packages."
-            ;;
-        readme)
-            echo "Regenerates README.md from Makefile targets."
-            ;;
-        
-
-        *)
-            echo "No description available."
-            ;;
+        busybox)        echo "Builds BusyBox (only if not already built)." ;;
+        initramfs)      echo "Packages the rootfs into initramfs.cpio.gz." ;;
+        image)          echo "Builds the EditOS disk image using the initramfs." ;;
+        testinitramfs)  echo "Extracts and validates the initramfs contents." ;;
+        run)            echo "Runs EditOS in QEMU." ;;
+        debug)          echo "Runs EditOS in QEMU with GDB debugging enabled." ;;
+        clean)          echo "Removes the disk image and initramfs." ;;
+        save)           echo "Saves project state (custom script)." ;;
+        full)           echo "Runs the full build pipeline: save → clean → image." ;;
+        pkg)            echo "Installs a package using pkg-build (make pkg PKG=name)." ;;
+        pkg-remove)     echo "Removes a package using pkg-build (make pkg-remove PKG=name)." ;;
+        pkg-list)       echo "Lists installed packages." ;;
+        readme)         echo "Regenerates README.md from Makefile targets." ;;
+        *)              echo "No description available." ;;
     esac
 }
 
@@ -76,6 +47,22 @@ describe() {
     for t in $TARGETS; do
         echo "- **$t** — $(describe "$t")"
     done
+
+    echo ""
+    echo "## Installed Packages"
+    echo ""
+
+    if [ -f "$PKGFILE" ]; then
+        if [ -s "$PKGFILE" ]; then
+            while IFS= read -r pkg; do
+                echo "- $pkg"
+            done < "$PKGFILE"
+        else
+            echo "_No packages installed._"
+        fi
+    else
+        echo "_Package file not found (rootfs/var/lib/editos/packages.txt)._"
+    fi
 
     echo ""
     echo "Generated on: $(date)"
