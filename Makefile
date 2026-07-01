@@ -31,25 +31,24 @@ all: full
 .PHONY: busybox
 busybox:
 	@echo "==> Building BusyBox..."
-	bash $(BUSYBOX_SCRIPT)
+	@bash $(BUSYBOX_SCRIPT)
 
 # Builds Image
 .PHONY: image
 image: initramfs
 	@echo "==> Building EditOS image..."
-	IMAGE=$(IMAGE) bash ./build-image.sh
+	@IMAGE=$(IMAGE) bash ./build-image.sh
 
 # Test initramfs
 .PHONY: testinitramfs
-testinitramfs:
+testinitramfs: initramfs
 	@echo "==> Testing initramfs..."
-	bash ./test-initramfs.sh
+	@INITRAMFS_NAME=$(INITRAMFS_NAME) bash ./test-initramfs.sh
 
 # Builds initramfs
 .PHONY: initramfs
 initramfs:
-	@echo "==> Building initramfs..."
-	bash ./build-initramfs.sh
+	@bash ./build-initramfs.sh
 
 # Run normally
 .PHONY: run
@@ -67,18 +66,18 @@ debug: $(IMAGE)
 .PHONY: clean
 clean:
 	@echo "==> Cleaning image and initramfs"
-	rm -f $(IMAGE)
-	rm -f $(INITRAMFS_NAME)
+	@rm -f $(IMAGE)
+	@rm -f $(INITRAMFS_NAME)
 
 # Saves by going to $HOME/linux-* and project directory
 .PHONY: save
 save:
 	@echo "==> Saving bzImage, kernel.img, kernel-config.txt, vmlinux, System.map"
-	bash ./save-all.sh
+	@bash ./save-all.sh
 
 # Full pipeline for all of them in order
 .PHONY: full
 full:
-	$(MAKE) clean
-	$(MAKE) initramfs
-	$(MAKE) image
+	@$(MAKE) -s save
+	@$(MAKE) -s clean
+	@$(MAKE) -s image

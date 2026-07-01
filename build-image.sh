@@ -2,12 +2,9 @@
 set -e
 
 IMAGE="${IMAGE:-EditOS.img}"
+INITRAMFS="${INITRAMFS_NAME:-initramfs.cpio.gz}"
 
 echo "==> Building EditOS image..."
-
-source ./build-initramfs.sh
-
-echo "Initramfs created: $NEW_INITRAMFS"
 
 echo "[1] Creating bootable disk image..."
 dd if=/dev/zero of=$IMAGE bs=1M count=64
@@ -30,7 +27,6 @@ echo "Rootfs installed."
 echo "[3] Installing kernel + initramfs into image..."
 
 KERNEL="artifacts/bzImage"
-INITRAMFS="$NEW_INITRAMFS"
 
 if [ ! -f "$KERNEL" ]; then
     echo "Error: artifacts/bzImage not found!"
@@ -39,7 +35,7 @@ if [ ! -f "$KERNEL" ]; then
 fi
 
 if [ ! -f "$INITRAMFS" ]; then
-    echo "Error: initramfs.cpio.gz not found in project root!"
+    echo "Error: $INITRAMFS not found in project root!"
     sudo umount mnt
     exit 1
 fi
@@ -49,7 +45,7 @@ echo "Using initramfs: $INITRAMFS"
 
 sudo mkdir -p mnt/boot
 sudo cp "$KERNEL" mnt/boot/bzImage
-sudo cp "$INITRAMFS" mnt/boot/initramfs.cpio.gz
+sudo cp "$INITRAMFS" mnt/boot/$INITRAMFS
 
 echo "[4] Installing extlinux bootloader..."
 
@@ -59,7 +55,7 @@ sudo tee mnt/boot/syslinux/syslinux.cfg >/dev/null <<EOF
 DEFAULT editos
 LABEL editos
     KERNEL /boot/bzImage
-    INITRD /boot/initramfs.cpio.gz
+    INITRD /boot/$INITRAMFS
     APPEND console=tty0 quiet tsc=unstable
 EOF
 

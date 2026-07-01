@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-INITRAMFS=${1:-initramfs.cpio.gz}
+INITRAMFS="${INITRAMFS_NAME:-initramfs.cpio.gz}"
 TESTDIR=test-initramfs
 
 echo "==> Testing initramfs: $INITRAMFS"
