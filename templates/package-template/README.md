@@ -45,7 +45,7 @@ Each package follows this structure:
 
 - Rename this file to your actual program name and update `manifest.txt` accordingly.
 - Make sure your program is executable:
-- chmod +x userspace/bin/<your-program>
+- chmod +x userspace/bin/your-program
 ---
 
 ## 🚀 Creating a New Package
@@ -54,10 +54,10 @@ Each package follows this structure:
 - cp -r templates/package-template my-package
 
 - 2. Rename the program:
-- mv my-package/userspace/bin/program-name my-package/userspace/bin/<your-program>
+- mv my-package/userspace/bin/program-name my-package/userspace/bin/your-program
 
 - 3. Update `manifest.txt`:
-- /userspace/bin/<your-program>
+- /userspace/bin/your-program
 
 4. (Optional) Add libraries or shared data under `lib/` or `share/`.
 ---
