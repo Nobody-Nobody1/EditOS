@@ -32,15 +32,15 @@ CMDLINE="$(cat /proc/cmdline)"
 
 case "$CMDLINE" in
     *mode=cli*)
-        echo "=== EditOS CLI Mode ==="
         # CLI shell loop
         while true; do
+            echo "=== EditOS CLI Mode ==="
             setsid cttyhack /bin/sh
         done
         ;;
     *mode=gui*)
+        # wip: start GUI here
         echo "=== EditOS GUI Mode ==="
-        # later: start your GUI here
         exec /bin/sh   # placeholder
         ;;
 esac
