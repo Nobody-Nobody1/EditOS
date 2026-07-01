@@ -93,34 +93,3 @@ full:
 	@$(MAKE) -s save
 	@$(MAKE) -s clean
 	@$(MAKE) -s image
-
-# ---------------------------------------------------------
-# 10. Package installation using pkg-build
-# ---------------------------------------------------------
-
-.PHONY: pkg
-pkg:
-	@if [ -z "$(PKG)" ]; then \
-    	echo "ERROR: No package specified. Use: make pkg PKG=<name>"; \
-    	exit 1; \
-    fi
-	@echo "==> Installing package: $(PKG)"
-	@bash tools/pkg-build.sh add $(PKG)
-
-.PHONY: pkg-remove
-pkg-remove:
-	@if [ -z "$(PKG)" ]; then \
-    	echo "ERROR: No package specified. Use: make pkg-remove PKG=<name>"; \
-    	exit 1; \
-	fi
-	@echo "==> Removing package: $(PKG)"
-	@bash tools/pkg-build.sh remove $(PKG)
-
-.PHONY: pkg-list
-pkg-list:
-	@echo "==> Installed packages:"
-	@bash tools/pkg-build.sh list
-
-.PHONY: readme
-readme:
-	@bash ./generate-readme.sh
