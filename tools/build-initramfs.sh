@@ -1,12 +1,11 @@
 #!/bin/bash
 set -euo pipefail
 
-unset NEW_INITRAMFS
+INITRAMFS="${INITRAMFS_NAME:-initramfs.cpio.gz}"
 
 echo "==> Building EditOS initramfs..."
 
 ROOTFS="rootfs"
-OUT="initramfs.cpio.gz"
 
 # Ensure required directories exist
 if [ ! -d "$ROOTFS" ]; then
@@ -20,8 +19,5 @@ chmod -R +x "$ROOTFS/userspace/bin"
 
 (
     cd "$ROOTFS"
-    find . | cpio -H newc -o | gzip -9 > "../$OUT"
+    find . | cpio -H newc -o | gzip -9 > "../$INITRAMFS"
 )
-
-NEW_INITRAMFS=$OUT
-export NEW_INITRAMFS
