@@ -26,14 +26,14 @@ mdev -s
 [ -e /dev/console ] || mknod /dev/console c 5 1
 
 # PATH for custom commands
-export PATH=/bin:/sbin:/userspace/bin
+export PATH=/userspace/bin:/bin:/sbin
 
 CMDLINE="$(cat /proc/cmdline)"
 
 case "$CMDLINE" in
     *mode=cli*)
         # Wait for late kernel messages to finish
-        sleep 3
+        sleep 2
 
         # Silence kernel logs (only critical errors will print)
         dmesg -n 1
