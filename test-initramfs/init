@@ -25,6 +25,9 @@ mdev -s
 # Ensure console still exists after mdev repopulates /dev
 [ -e /dev/console ] || mknod /dev/console c 5 1
 
+# PATH for custom commands that override BusyBox's own symlinks in rootfs/bin
+export PATH=/bin:/sbin:/userspace/bin
+
 echo "=== EditOS init ==="
 echo "EditOS boot complete."
 
