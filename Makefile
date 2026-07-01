@@ -71,7 +71,6 @@ clean:
 # Saves by going to $HOME/linux-* and project directory
 .PHONY: save
 save:
-	@echo "==> Saving bzImage, kernel.img, kernel-config.txt, vmlinux, System.map"
 	@bash ./save-all.sh
 
 # Full pipeline for all of them in order

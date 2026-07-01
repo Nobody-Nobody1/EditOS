@@ -67,17 +67,32 @@ sudo cp "$KERNEL" mnt/boot/bzImage
 sudo cp "$INITRAMFS" mnt/boot/"$INITRAMFS"
 
 # ------------------------------------------------------------
-# 9. Install Syslinux into the partition
+# 9. Install Syslinux into the partition and configure it
 # ------------------------------------------------------------
 echo "[9] Installing Syslinux..."
 sudo mkdir -p mnt/boot/syslinux
 
+# Copy Syslinux menu modules from artifacts
+echo "[9.5] Copying Syslinux modules..."
+sudo cp artifacts/syslinux/*.c32 mnt/boot/syslinux/
+
 sudo tee mnt/boot/syslinux/syslinux.cfg >/dev/null <<EOF
-DEFAULT editos
-LABEL editos
+UI menu.c32
+MENU TITLE EditOS v0.1 Boot Menu
+TIMEOUT 50
+DEFAULT gui
+
+LABEL gui
+    MENU LABEL EditOS (GUI Mode)
     KERNEL /boot/bzImage
-    INITRD /boot/$INITRAMFS
-    APPEND console=tty0 quiet tsc=unstable
+    INITRD /boot/initramfs.cpio.gz
+    APPEND console=tty0 mode=gui quiet
+
+LABEL cli
+    MENU LABEL EditOS (CLI Mode)
+    KERNEL /boot/bzImage
+    INITRD /boot/initramfs.cpio.gz
+    APPEND console=tty0 mode=cli
 EOF
 
 sudo extlinux --install --force mnt/boot/syslinux

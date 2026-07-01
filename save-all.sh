@@ -60,4 +60,20 @@ else
     echo "Warning: System.map not found."
 fi
 
+# --- NEW: Step 8 — Save Syslinux modules ---
+echo "Saving Syslinux modules..."
+SYSLINUX_SRC="/usr/lib/syslinux/modules/bios"
+SYSLINUX_DEST="$DEST/syslinux"
+
+mkdir -p "$SYSLINUX_DEST"
+
+for mod in menu.c32 libcom32.c32 libutil.c32; do
+    if [ -f "$SYSLINUX_SRC/$mod" ]; then
+        cp "$SYSLINUX_SRC/$mod" "$SYSLINUX_DEST/"
+        echo "Saved $mod"
+    else
+        echo "Warning: $mod not found in $SYSLINUX_SRC"
+    fi
+done
+
 echo "=== All artifacts saved to $DEST ==="
