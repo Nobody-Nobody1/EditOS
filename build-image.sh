@@ -9,8 +9,9 @@ NEW_INITRAMFS="initramfs.cpio.gz"
 
 (
     cd rootfs
-    chmod -R +x userspace/bin
+    # Ensure all commands are executable
     chmod -R +x bin
+    chmod -R +x userspace/bin
     find . | cpio -H newc -o | gzip -9 > ../$NEW_INITRAMFS
 )
 
