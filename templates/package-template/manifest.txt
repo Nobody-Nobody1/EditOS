@@ -1,0 +1,4 @@
+# List every file your package installs
+# Paths must begin with / and match the rootfs layout
+
+/userspace/bin/program-name

@@ -1,0 +1,2 @@
+#!/bin/sh
+echo "program-name: placeholder program from package template"
