@@ -1,0 +1,10 @@
+#!/bin/sh
+
+echo "EditOS Commands:"
+for cmd in /userspace/bin/*; do
+    name=$(basename "$cmd")
+    echo "  $name"
+done
+
+echo
+echo "BusyBox commands are also available."
