@@ -36,7 +36,6 @@ busybox:
 # Builds Image
 .PHONY: image
 image: initramfs
-	@echo "==> Building EditOS image..."
 	@IMAGE=$(IMAGE) bash ./build-image.sh
 
 # Test initramfs
