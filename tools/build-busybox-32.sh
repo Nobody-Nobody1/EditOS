@@ -93,14 +93,4 @@ cd -
 mkdir -p "../${ROOTFS}/sbin"
 ln -sf ../init "../${ROOTFS}/sbin/init"
 
-cd ..
-
-echo "==> Building initramfs..."
-cd rootfs
-find . -print0 | cpio --null -ov --format=newc | gzip -9 > ../initramfs.cpio.gz
-cd ..
-
-echo "==> Done. initramfs size:"
-ls -lh initramfs.cpio.gz
-
 echo "==> BusyBox 32-bit build complete!"

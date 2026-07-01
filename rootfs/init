@@ -32,6 +32,12 @@ CMDLINE="$(cat /proc/cmdline)"
 
 case "$CMDLINE" in
     *mode=cli*)
+        # Wait for late kernel messages to finish
+        sleep 3
+
+        # Silence kernel logs (only critical errors will print)
+        dmesg -n 1
+
         # CLI shell loop
         while true; do
             echo "=== EditOS CLI Mode ==="
