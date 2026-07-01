@@ -8,10 +8,9 @@ echo "[1] Creating initramfs..."
 NEW_INITRAMFS="initramfs.cpio.gz"
 
 (
-    cd rootfs
     # Ensure all commands are executable
-    chmod -R +x bin
-    chmod -R +x userspace/bin
+    chmod -R +x rootfs/bin
+    chmod -R +x rootfs/userspace/bin
     find . | cpio -H newc -o | gzip -9 > ../$NEW_INITRAMFS
 )
 
