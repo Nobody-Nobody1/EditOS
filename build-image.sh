@@ -1,26 +1,19 @@
 #!/bin/bash
 set -e
 
-IMAGE="EditOS.img"
+IMAGE="${IMAGE:-EditOS.img}"
 
-echo "[1] Creating initramfs..."
+echo "==> Building EditOS image..."
 
-NEW_INITRAMFS="initramfs.cpio.gz"
-
-(
-    # Ensure all commands are executable
-    chmod -R +x rootfs/bin
-    chmod -R +x rootfs/userspace/bin
-    find . | cpio -H newc -o | gzip -9 > ../$NEW_INITRAMFS
-)
+source ./build-initramfs.sh
 
 echo "Initramfs created: $NEW_INITRAMFS"
 
-echo "[2] Creating bootable disk image..."
+echo "[1] Creating bootable disk image..."
 dd if=/dev/zero of=$IMAGE bs=1M count=64
 mkfs.ext2 -F $IMAGE
 
-echo "[3] Installing rootfs into disk image..."
+echo "[2] Installing rootfs into disk image..."
 
 mkdir -p mnt
 
@@ -34,7 +27,7 @@ sudo mount -o loop "$IMAGE" mnt
 sudo cp -a rootfs/* mnt/
 echo "Rootfs installed."
 
-echo "[4] Installing kernel + initramfs into image..."
+echo "[3] Installing kernel + initramfs into image..."
 
 KERNEL="artifacts/bzImage"
 INITRAMFS="$NEW_INITRAMFS"
@@ -58,7 +51,7 @@ sudo mkdir -p mnt/boot
 sudo cp "$KERNEL" mnt/boot/bzImage
 sudo cp "$INITRAMFS" mnt/boot/initramfs.cpio.gz
 
-echo "[5] Installing extlinux bootloader..."
+echo "[4] Installing extlinux bootloader..."
 
 sudo mkdir -p mnt/boot/syslinux
 
@@ -74,9 +67,9 @@ sudo extlinux --install mnt/boot/syslinux
 
 sync
 
-echo "[6] Writing Syslinux MBR..."
+echo "[5] Writing Syslinux MBR..."
 sudo dd if=/usr/lib/syslinux/mbr/mbr.bin of=$IMAGE conv=notrunc
 
 sudo umount mnt
 
-echo "[7] Build complete! Disk image is bootable."
+echo "[6] Build complete! Disk image is bootable."

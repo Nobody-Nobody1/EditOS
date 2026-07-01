@@ -2,6 +2,7 @@
 
 IMAGE = EditOS.img
 BUSYBOX_SCRIPT = ./build-busybox-32.sh
+INITRAMFS_NAME = initramfs.cpio.gz
 
 UNAME_S := $(shell uname -s)
 WSL := $(shell grep -i microsoft /proc/version 2>/dev/null)
@@ -34,15 +35,21 @@ busybox:
 
 # Builds Image
 .PHONY: image
-image:
+image: initramfs
 	@echo "==> Building EditOS image..."
-	bash ./build-image.sh
+	IMAGE=$(IMAGE) bash ./build-image.sh
 
-# Test initramfs by creating a test-initramfs directory to see what is inside
+# Test initramfs
 .PHONY: testinitramfs
 testinitramfs:
 	@echo "==> Testing initramfs..."
 	bash ./test-initramfs.sh
+
+# Builds initramfs
+.PHONY: initramfs
+initramfs:
+	@echo "==> Building initramfs..."
+	bash ./build-initramfs.sh
 
 # Run normally
 .PHONY: run
@@ -59,8 +66,9 @@ debug: $(IMAGE)
 # Clean the image
 .PHONY: clean
 clean:
-	@echo "==> Cleaning image"
+	@echo "==> Cleaning image and initramfs"
 	rm -f $(IMAGE)
+	rm -f $(INITRAMFS_NAME)
 
 # Saves by going to $HOME/linux-* and project directory
 .PHONY: save
@@ -71,7 +79,6 @@ save:
 # Full pipeline for all of them in order
 .PHONY: full
 full:
-	$(MAKE) save
 	$(MAKE) clean
-	$(MAKE) testinitramfs
+	$(MAKE) initramfs
 	$(MAKE) image
