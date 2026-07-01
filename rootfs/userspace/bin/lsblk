@@ -1,0 +1,3 @@
+#!/bin/sh
+echo "Block devices:"
+ls /sys/block
