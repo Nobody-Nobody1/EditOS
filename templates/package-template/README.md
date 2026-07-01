@@ -45,7 +45,6 @@ Each package follows this structure:
 
 - Rename this file to your actual program name and update `manifest.txt` accordingly.
 - Make sure your program is executable:
-- chmod +x userspace/bin/your-program
 ---
 
 ## 🚀 Creating a New Package
