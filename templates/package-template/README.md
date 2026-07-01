@@ -9,12 +9,12 @@ To create a new package, duplicate this folder and modify the contents as needed
 Each package follows this structure:
 
 - package-name/
-- ├── manifest.txt
-- └── userspace/
-- ├── bin/
-- │   └── program-name
-- ├── lib/
-- └── share/
+├── manifest.txt
+└── userspace/
+├── bin/
+│   └── program-name
+├── lib/
+└── share/
 
 - You may delete `lib/` or `share/` if your package does not use them.
 ---
