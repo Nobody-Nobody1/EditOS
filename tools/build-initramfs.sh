@@ -1,29 +1,21 @@
 #!/bin/bash
-set -euo pipefail
+set -e
 
-INITRAMFS_NAME="${INITRAMFS_NAME:-initramfs.cpio.gz}"
+ROOTFS_DIR="rootfs"
+OUT="${INITRAMFS_NAME:-initramfs.cpio.gz}"
 
-echo "==> Building unified EditOS initramfs..."
+cd "$ROOTFS_DIR"
 
-mkdir -p initramfs
-cp -a rootfs/* initramfs/
+# Ensure init exists and is executable
+chmod +x init
 
-# Use BusyBox 32-bit (works for BIOS)
-cp rootfs/bin/busybox initramfs/bin/busybox
+# Ensure /sbin/init points to our init script
+mkdir -p sbin
+ln -sf ../init sbin/init
 
-# Init script
-cat > initramfs/init << 'EOF'
-#!/bin/sh
-mount -t proc proc /proc
-mount -t sysfs sysfs /sys
-exec /bin/busybox sh
-EOF
+# Ensure BusyBox applets are executable
+chmod -R +x bin
+chmod -R +x userspace/bin 2>/dev/null || true
 
-chmod +x initramfs/init
-
-# Pack it
-cd initramfs
-find . | cpio -H newc -o | gzip > "../$INITRAMFS_NAME"
-cd ..
-
-echo "==> Unified initramfs saved as $INITRAMFS_NAME"
+# Build initramfs
+find . -print0 | cpio --null -ov --format=newc | gzip -9 > "../$OUT"

@@ -5,10 +5,6 @@ BUSYBOX_VERSION="1.36.1"
 SRC="busybox-${BUSYBOX_VERSION}"
 ROOTFS="rootfs"
 
-echo "==> Installing 64-bit toolchain..."
-sudo apt update
-sudo apt install -y gcc libc6-dev libncurses5-dev libncursesw5-dev
-
 echo "==> Downloading BusyBox source..."
 if [ ! -d "$SRC" ]; then
     wget https://busybox.net/downloads/${SRC}.tar.bz2
@@ -25,7 +21,7 @@ make defconfig
 sed -i 's/# CONFIG_STATIC is not set/CONFIG_STATIC=y/' .config
 sed -i 's/CONFIG_STATIC=n/CONFIG_STATIC=y/' .config
 
-# Essential shell + init
+# Essential shell + init applets (not PID1)
 sed -i 's/# CONFIG_SH is not set/CONFIG_SH=y/' .config
 sed -i 's/# CONFIG_ASH is not set/CONFIG_ASH=y/' .config
 sed -i 's/# CONFIG_INIT is not set/CONFIG_INIT=y/' .config
@@ -58,7 +54,7 @@ sed -i 's/CONFIG_FEATURE_MDEV_CONF=n/CONFIG_FEATURE_MDEV_CONF=y/' .config
 sed -i 's/CONFIG_TC=y/# CONFIG_TC is not set/' .config
 
 echo "==> Building BusyBox (64-bit)..."
-make
+make -j"$(nproc)"
 
 echo "==> Verifying architecture..."
 file busybox
@@ -76,9 +72,5 @@ echo "==> Creating BusyBox symlinks..."
 cd "../${ROOTFS}/bin"
 ./busybox64 --install -s .
 cd -
-
-echo "==> Creating /sbin/init symlink"
-mkdir -p "../${ROOTFS}/sbin"
-ln -sf ../init "../${ROOTFS}/sbin/init"
 
 echo "==> BusyBox 64-bit build complete!"

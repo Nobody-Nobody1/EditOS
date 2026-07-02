@@ -4,8 +4,8 @@ set -e
 IMAGE="${IMAGE:-EditOS.img}"
 INITRAMFS="${INITRAMFS:-initramfs.cpio.gz}"
 
-KERNEL32="artifacts/32-bit/bzImage32"
-KERNEL64="artifacts/64-bit/bzImage64"
+# Unified 64-bit kernel
+KERNEL64="artifacts/kernel/bzImage64"
 
 echo "==> Building Hybrid BIOS+UEFI EditOS disk image"
 
@@ -63,11 +63,11 @@ echo "[7] Installing rootfs..."
 sudo cp -a rootfs/* mnt/
 
 # ------------------------------------------------------------
-# 8. Install 32-bit kernel + unified initramfs (BIOS)
+# 8. Install unified 64-bit kernel + initramfs (BIOS)
 # ------------------------------------------------------------
-echo "[8] Installing BIOS kernel..."
+echo "[8] Installing BIOS kernel (64-bit unified)..."
 sudo mkdir -p mnt/boot
-sudo cp "$KERNEL32" mnt/boot/bzImage32
+sudo cp "$KERNEL64" mnt/boot/bzImage64
 sudo cp "$INITRAMFS" mnt/boot/initramfs.cpio.gz
 
 # ------------------------------------------------------------
@@ -81,13 +81,19 @@ sudo tee mnt/boot/syslinux/syslinux.cfg >/dev/null <<EOF
 UI menu.c32
 MENU TITLE EditOS Boot Menu
 TIMEOUT 50
-DEFAULT bios
+DEFAULT gui
 
-LABEL bios
-    MENU LABEL EditOS (32-bit BIOS)
-    KERNEL /boot/bzImage32
+LABEL gui
+    MENU LABEL EditOS (64-bit BIOS GUI)
+    KERNEL /boot/bzImage64
     INITRD /boot/initramfs.cpio.gz
     APPEND console=tty0 mode=gui
+
+LABEL cli
+    MENU LABEL EditOS (64-bit BIOS CLI)
+    KERNEL /boot/bzImage64
+    INITRD /boot/initramfs.cpio.gz
+    APPEND console=tty0 mode=cli
 EOF
 
 sudo extlinux --install --force mnt/boot/syslinux
@@ -100,7 +106,7 @@ mkdir -p efimnt
 sudo mount "$PART2" efimnt
 
 # ------------------------------------------------------------
-# 11. Install 64-bit kernel + unified initramfs (UEFI)
+# 11. Install unified 64-bit kernel + initramfs (UEFI)
 # ------------------------------------------------------------
 echo "[11] Installing UEFI kernel..."
 sudo mkdir -p efimnt/boot
@@ -117,8 +123,14 @@ sudo cp artifacts/uefi/BOOTX64.EFI efimnt/EFI/BOOT/BOOTX64.EFI
 sudo mkdir -p efimnt/EFI/EditOS
 sudo tee efimnt/EFI/EditOS/grub.cfg >/dev/null <<EOF
 set timeout=3
-menuentry "EditOS (64-bit UEFI)" {
+
+menuentry "EditOS (64-bit UEFI GUI)" {
     linux /boot/bzImage64 console=tty0 mode=gui
+    initrd /boot/initramfs.cpio.gz
+}
+
+menuentry "EditOS (64-bit UEFI CLI)" {
+    linux /boot/bzImage64 console=tty0 mode=cli
     initrd /boot/initramfs.cpio.gz
 }
 EOF

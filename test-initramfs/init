@@ -1,0 +1,37 @@
+#!/bin/sh
+
+# ============================
+#        EditOS init
+# ============================
+
+# Mount core kernel filesystems
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev
+
+# Ensure essential TTY devices exist
+[ -e /dev/console ] || mknod /dev/console c 5 1
+[ -e /dev/tty ]     || mknod /dev/tty     c 5 0
+[ -e /dev/tty0 ]    || mknod /dev/tty0    c 4 0
+
+# Pseudo-terminals
+mkdir -p /dev/pts
+mount -t devpts devpts /dev/pts
+
+# Hotplug handler + populate /dev
+echo /sbin/mdev > /proc/sys/kernel/hotplug
+mdev -s
+
+# Ensure console still exists after mdev repopulates /dev
+[ -e /dev/console ] || mknod /dev/console c 5 1
+
+export PATH=/userspace/bin:/bin:/sbin
+
+sleep 1
+echo "=== EditOS init ==="
+echo "EditOS boot complete."
+
+# Stopping init restarts it again
+while true; do
+    setsid cttyhack /bin/sh
+done

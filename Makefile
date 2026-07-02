@@ -4,44 +4,35 @@
 
 IMAGE = EditOS.img
 
-BUSYBOX_SCRIPT_32 = ./tools/build-busybox-32.sh
 BUSYBOX_SCRIPT_64 = ./tools/build-busybox-64.sh
 
 INITRAMFS = initramfs.cpio.gz
 IMAGE_SCRIPT = ./tools/build-image-hybrid.sh
 
 UNAME_S := $(shell uname -s)
-WSL := $(shell grep -i microsoft /proc/version 2>/dev/null)
 
 # ---------------------------------------------------------
-# QEMU — use x86_64 so UEFI works
+# QEMU binaries (BIOS + UEFI)
 # ---------------------------------------------------------
 ifeq ($(UNAME_S),Linux)
-	QEMU = qemu-system-x86_64
+	QEMU64 = qemu-system-x86_64
 else
-	QEMU = qemu-system-x86_64.exe
+	QEMU64 = qemu-system-x86_64.exe
 endif
 
-QEMU_CMD = $(QEMU) \
-	-m 512M \
-	-drive file=$(IMAGE),format=raw \
-	-vga std \
-	-display sdl
+# Shared QEMU flags
+QEMU_FLAGS = -m 512M -drive file=$(IMAGE),format=raw -vga std -display sdl
 
 # =========================================================
-# 1. BusyBox (32-bit + 64-bit)
+# 1. BusyBox (64-bit only)
 # =========================================================
-
-rootfs/bin/busybox:
-	@echo "==> Building BusyBox (32-bit)..."
-	@bash $(BUSYBOX_SCRIPT_32)
 
 rootfs/bin/busybox64:
 	@echo "==> Building BusyBox (64-bit)..."
 	@bash $(BUSYBOX_SCRIPT_64)
 
 .PHONY: busybox
-busybox: rootfs/bin/busybox rootfs/bin/busybox64
+busybox: rootfs/bin/busybox64
 
 # =========================================================
 # 2. Unified Initramfs
@@ -71,22 +62,36 @@ testinitramfs: initramfs
 	@INITRAMFS_NAME=$(INITRAMFS) bash ./tools/test-initramfs.sh
 
 # =========================================================
-# 5. Run EditOS
+# 5. Run EditOS (manual BIOS / UEFI selection)
 # =========================================================
 
-.PHONY: run
-run: image
-	@echo "==> Running EditOS using QEMU: $(QEMU)"
-	$(QEMU_CMD)
+.PHONY: run-bios
+run-bios: image
+	@echo "==> Running EditOS in BIOS mode (64-bit kernel)"
+	$(QEMU64) $(QEMU_FLAGS)
+
+.PHONY: run-uefi
+run-uefi: image
+	@echo "==> Running EditOS in UEFI mode (64-bit kernel)"
+	$(QEMU64) $(QEMU_FLAGS) \
+	  -bios artifacts/ovmf/OVMF_CODE_4M.fd \
+	  -drive file=artifacts/ovmf/OVMF_VARS_4M.fd,format=raw,if=pflash
 
 # =========================================================
-# 6. Debug mode
+# 6. Debug modes (manual BIOS / UEFI selection)
 # =========================================================
 
-.PHONY: debug
-debug: image
-	@echo "==> Starting EditOS in QEMU debug mode..."
-	$(QEMU_CMD) -S -s
+.PHONY: debug-bios
+debug-bios: image
+	@echo "==> Debugging EditOS in BIOS mode..."
+	$(QEMU32) $(QEMU_FLAGS) -S -s
+
+.PHONY: debug-uefi
+debug-uefi: image
+	@echo "==> Debugging EditOS in UEFI mode..."
+	$(QEMU64) $(QEMU_FLAGS) -S -s \
+	  -bios artifacts/ovmf/OVMF_CODE_4M.fd \
+	  -drive file=artifacts/ovmf/OVMF_VARS_4M.fd,format=raw,if=pflash
 
 # =========================================================
 # 7. Clean
@@ -114,6 +119,6 @@ save:
 full:
 	@$(MAKE) -s save
 	@$(MAKE) -s clean
-	@$(MAKE) -s busybox
 	@$(MAKE) -s initramfs
+	@$(MAKE) -s testinitramfs
 	@$(MAKE) -s image
