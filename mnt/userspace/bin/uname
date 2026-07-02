@@ -1,8 +1,0 @@
-#!/bin/sh
-case "$1" in
-    -s) echo "EditOS" ;;
-    -r) cat /proc/sys/kernel/osrelease ;;
-    -v) cat /proc/version ;;
-    -m) uname -m 2>/dev/null || echo "i386" ;;
-    *)  echo "EditOS" ;;
-esac

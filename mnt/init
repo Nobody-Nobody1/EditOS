@@ -25,13 +25,24 @@ mdev -s
 # Ensure console still exists after mdev repopulates /dev
 [ -e /dev/console ] || mknod /dev/console c 5 1
 
-export PATH=/userspace/bin:/bin:/sbin
+# PATH for custom commands
+export PATH=/bin:/sbin:/userspace/bin
 
-sleep 1
 echo "=== EditOS init ==="
-echo "EditOS boot complete."
 
-# Stopping init restarts it again
-while true; do
-    setsid cttyhack /bin/sh
-done
+CMDLINE="$(cat /proc/cmdline)"
+
+case "$CMDLINE" in
+    *mode=cli*)
+        echo "=== EditOS CLI Mode ==="
+        # CLI shell loop
+        while true; do
+            setsid cttyhack /bin/sh
+        done
+        ;;
+    *mode=gui*)
+        echo "=== EditOS GUI Mode ==="
+        # later: start your GUI here
+        exec /bin/sh   # placeholder
+        ;;
+esac
