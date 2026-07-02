@@ -26,23 +26,27 @@ mdev -s
 [ -e /dev/console ] || mknod /dev/console c 5 1
 
 # PATH for custom commands
-export PATH=/bin:/sbin:/userspace/bin
-
-echo "=== EditOS init ==="
+export PATH=/userspace/bin:/bin:/sbin
 
 CMDLINE="$(cat /proc/cmdline)"
 
 case "$CMDLINE" in
     *mode=cli*)
-        echo "=== EditOS CLI Mode ==="
+        # Wait for late kernel messages to finish
+        sleep 2
+
+        # Silence kernel logs (only critical errors will print)
+        dmesg -n 1
+
         # CLI shell loop
         while true; do
+            echo "=== EditOS CLI Mode ==="
             setsid cttyhack /bin/sh
         done
         ;;
     *mode=gui*)
+        # wip: start GUI here
         echo "=== EditOS GUI Mode ==="
-        # later: start your GUI here
         exec /bin/sh   # placeholder
         ;;
 esac

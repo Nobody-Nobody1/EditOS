@@ -1,0 +1,3 @@
+#!/bin/sh
+echo "USB devices:"
+ls /sys/bus/usb/devices

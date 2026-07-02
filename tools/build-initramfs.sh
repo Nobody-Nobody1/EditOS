@@ -1,23 +1,29 @@
 #!/bin/bash
 set -euo pipefail
 
-INITRAMFS="${INITRAMFS_NAME:-initramfs.cpio.gz}"
+INITRAMFS_NAME="${INITRAMFS_NAME:-initramfs.cpio.gz}"
 
-echo "==> Building EditOS initramfs..."
+echo "==> Building unified EditOS initramfs..."
 
-ROOTFS="rootfs"
+mkdir -p initramfs
+cp -a rootfs/* initramfs/
 
-# Ensure required directories exist
-if [ ! -d "$ROOTFS" ]; then
-    echo "Error: rootfs directory not found"
-    exit 1
-fi
+# Use BusyBox 32-bit (works for BIOS)
+cp rootfs/bin/busybox initramfs/bin/busybox
 
-# Ensure all commands are executable
-chmod -R +x "$ROOTFS/bin"
-chmod -R +x "$ROOTFS/userspace/bin"
+# Init script
+cat > initramfs/init << 'EOF'
+#!/bin/sh
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+exec /bin/busybox sh
+EOF
 
-(
-    cd "$ROOTFS"
-    find . | cpio -H newc -o | gzip -9 > "../$INITRAMFS"
-)
+chmod +x initramfs/init
+
+# Pack it
+cd initramfs
+find . | cpio -H newc -o | gzip > "../$INITRAMFS_NAME"
+cd ..
+
+echo "==> Unified initramfs saved as $INITRAMFS_NAME"

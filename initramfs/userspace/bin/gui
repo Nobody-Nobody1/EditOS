@@ -1,0 +1,4 @@
+#!/bin/sh
+
+echo "GUI mode is not implemented yet."
+echo "Use 'mode=gui' in syslinux menu once GUI exists."

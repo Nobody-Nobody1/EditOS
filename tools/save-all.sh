@@ -1,71 +1,61 @@
 #!/bin/bash
 set -e
 
-echo "=== EditOS Artifact Saver ==="
+echo "=== EditOS Artifact Saver (Hybrid) ==="
 
 DEST="./artifacts"
-rm -rf "$DEST"
 mkdir -p "$DEST"
+rm -rf "$DEST/32-bit"
+rm -rf "$DEST/64-bit"
+rm -rf "$DEST/syslinux"
 
-# --- Step 1: Find kernel source directory in $HOME/linux-* ---
-KERNEL_SRC=$(find "$HOME" -maxdepth 1 -type d -name "linux-*" | head -n 1)
+mkdir -p "$DEST/32-bit"
+mkdir -p "$DEST/64-bit"
+mkdir -p "$DEST/syslinux"
+mkdir -p "$DEST/uefi"
 
-if [ -z "$KERNEL_SRC" ]; then
-    echo "Error: No kernel source directory found in \$HOME/linux-*"
+# --- Step 1: Kernel source directories inside project ---
+KERNEL32="./kernel/32-bit/linux-6.6.7-32"
+KERNEL64="./kernel/64-bit/linux-6.6.7-64"
+
+if [ ! -d "$KERNEL32" ]; then
+    echo "Error: 32-bit kernel source not found at $KERNEL32"
     exit 1
 fi
 
-echo "Detected kernel source: $KERNEL_SRC"
-
-# --- Step 2: Define kernel artifact paths ---
-CONFIG_FILE="$KERNEL_SRC/.config"
-BZIMAGE="$KERNEL_SRC/arch/x86/boot/bzImage"
-VMLINUX="$KERNEL_SRC/vmlinux"
-SYSTEM_MAP="$KERNEL_SRC/System.map"
-
-# --- Step 3: Save kernel config ---
-if [ -f "$CONFIG_FILE" ]; then
-    cp "$CONFIG_FILE" "$DEST/kernel-config.txt"
-    echo "Saved kernel-config.txt"
-else
-    echo "Warning: .config not found."
-fi
-
-# --- Step 4: Save bzImage ---
-if [ -f "$BZIMAGE" ]; then
-    cp "$BZIMAGE" "$DEST/bzImage"
-    echo "Saved bzImage"
-else
-    echo "Error: bzImage not found in kernel source."
+if [ ! -d "$KERNEL64" ]; then
+    echo "Error: 64-bit kernel source not found at $KERNEL64"
     exit 1
 fi
 
-# --- Step 5: Save kernel.img (copy of bzImage) ---
-cp "$BZIMAGE" "$DEST/kernel.img"
-echo "Saved kernel.img"
+echo "32-bit kernel: $KERNEL32"
+echo "64-bit kernel: $KERNEL64"
 
-# --- Step 6: Save vmlinux ---
-if [ -f "$VMLINUX" ]; then
-    cp "$VMLINUX" "$DEST/vmlinux"
-    echo "Saved vmlinux"
-else
-    echo "Warning: vmlinux not found — GDB symbolic debugging will not work."
-fi
+# --- Step 2: Save 32-bit kernel artifacts ---
+echo "Saving 32-bit kernel artifacts..."
 
-# --- Step 7: Save System.map ---
-if [ -f "$SYSTEM_MAP" ]; then
-    cp "$SYSTEM_MAP" "$DEST/System.map"
-    echo "Saved System.map"
-else
-    echo "Warning: System.map not found."
-fi
+cp "$KERNEL32/.config"              "$DEST/32-bit/kernel-config-32.txt"
+cp "$KERNEL32/arch/x86/boot/bzImage" "$DEST/32-bit/bzImage32"
+cp "$KERNEL32/vmlinux"              "$DEST/32-bit/vmlinux32"
+cp "$KERNEL32/System.map"           "$DEST/32-bit/System.map32"
 
-# --- NEW: Step 8 — Save Syslinux modules ---
+echo "Saved 32-bit artifacts."
+
+# --- Step 3: Save 64-bit kernel artifacts ---
+echo "Saving 64-bit kernel artifacts..."
+
+cp "$KERNEL64/.config"              "$DEST/64-bit/kernel-config-64.txt"
+cp "$KERNEL64/arch/x86/boot/bzImage" "$DEST/64-bit/bzImage64"
+cp "$KERNEL64/vmlinux"              "$DEST/64-bit/vmlinux64"
+cp "$KERNEL64/System.map"           "$DEST/64-bit/System.map64"
+
+echo "Saved 64-bit artifacts."
+
+# --- Step 4: Save Syslinux modules ---
 echo "Saving Syslinux modules..."
+
 SYSLINUX_SRC="/usr/lib/syslinux/modules/bios"
 SYSLINUX_DEST="$DEST/syslinux"
-
-mkdir -p "$SYSLINUX_DEST"
 
 for mod in menu.c32 libcom32.c32 libutil.c32; do
     if [ -f "$SYSLINUX_SRC/$mod" ]; then
@@ -76,4 +66,4 @@ for mod in menu.c32 libcom32.c32 libutil.c32; do
     fi
 done
 
-echo "=== All artifacts saved to $DEST ==="
+echo "=== All artifacts saved successfully ==="

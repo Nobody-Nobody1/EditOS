@@ -1,0 +1,24 @@
+#!/bin/sh
+
+echo ""
+echo "===================="
+echo "      EditOS Help"
+echo "===================="
+echo ""
+echo "Custom EditOS commands:"
+echo ""
+
+for cmd in /userspace/bin/*; do
+    if [ -x "$cmd" ]; then
+        # Pure shell: strip everything before the last slash
+        name="${cmd##*/}"
+        echo "  $name"
+    fi
+done
+
+echo ""
+echo "BusyBox commands are also available:"
+echo "  ls, cp, mv, rm, cat, echo, ps, top, dmesg, mount, umount, etc."
+echo ""
+echo "Tip: Press Ctrl+D to exit the shell and return to the CLI menu."
+echo ""
