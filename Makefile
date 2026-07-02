@@ -1,95 +1,119 @@
-# EditOS Makefile — Cross‑Platform QEMU
+# =========================================================
+# EditOS Hybrid BIOS+UEFI Makefile
+# =========================================================
 
 IMAGE = EditOS.img
-BUSYBOX_SCRIPT = ./tools/build-busybox-32.sh
-INITRAMFS_NAME = initramfs.cpio.gz
+
+BUSYBOX_SCRIPT_32 = ./tools/build-busybox-32.sh
+BUSYBOX_SCRIPT_64 = ./tools/build-busybox-64.sh
+
+INITRAMFS = initramfs.cpio.gz
+IMAGE_SCRIPT = ./tools/build-image-hybrid.sh
 
 UNAME_S := $(shell uname -s)
 WSL := $(shell grep -i microsoft /proc/version 2>/dev/null)
 
+# ---------------------------------------------------------
+# QEMU — use x86_64 so UEFI works
+# ---------------------------------------------------------
 ifeq ($(UNAME_S),Linux)
-    QEMU = qemu-system-i386
+	QEMU = qemu-system-x86_64
 else
-    QEMU = qemu-system-i386.exe
+	QEMU = qemu-system-x86_64.exe
 endif
 
 QEMU_CMD = $(QEMU) \
-    -m 512M \
-    -drive file=$(IMAGE),format=raw \
-    -vga std \
-    -display sdl
+	-m 512M \
+	-drive file=$(IMAGE),format=raw \
+	-vga std \
+	-display sdl
 
-all: full
+# =========================================================
+# 1. BusyBox (32-bit + 64-bit)
+# =========================================================
 
-# ---------------------------------------------------------
-# 1. BusyBox — only rebuild if busybox binary is missing
-# ---------------------------------------------------------
 rootfs/bin/busybox:
-	@echo "==> Building BusyBox..."
-	@bash $(BUSYBOX_SCRIPT)
+	@echo "==> Building BusyBox (32-bit)..."
+	@bash $(BUSYBOX_SCRIPT_32)
+
+rootfs/bin/busybox64:
+	@echo "==> Building BusyBox (64-bit)..."
+	@bash $(BUSYBOX_SCRIPT_64)
 
 .PHONY: busybox
-busybox: rootfs/bin/busybox
+busybox: rootfs/bin/busybox rootfs/bin/busybox64
 
-# ---------------------------------------------------------
-# 2. initramfs — depends on BusyBox being present
-# ---------------------------------------------------------
+# =========================================================
+# 2. Unified Initramfs
+# =========================================================
+
 .PHONY: initramfs
-initramfs: rootfs/bin/busybox
-	@INITRAMFS_NAME=$(INITRAMFS_NAME) bash ./tools/build-initramfs.sh
+initramfs: busybox
+	@INITRAMFS_NAME=$(INITRAMFS) bash ./tools/build-initramfs.sh
 
-# ---------------------------------------------------------
-# 3. image — depends on initramfs
-# ---------------------------------------------------------
+# =========================================================
+# 3. Hybrid BIOS+UEFI Image
+# =========================================================
+
 .PHONY: image
 image: initramfs
-	@IMAGE=$(IMAGE) INITRAMFS=$(INITRAMFS_NAME) bash ./tools/build-image.sh
+	@IMAGE=$(IMAGE) \
+	  INITRAMFS=$(INITRAMFS) \
+	  bash $(IMAGE_SCRIPT)
 
-# ---------------------------------------------------------
-# 4. test initramfs — depends on initramfs
-# ---------------------------------------------------------
+# =========================================================
+# 4. Test initramfs
+# =========================================================
+
 .PHONY: testinitramfs
 testinitramfs: initramfs
 	@echo "==> Testing initramfs..."
-	@INITRAMFS_NAME=$(INITRAMFS_NAME) bash ./tools/test-initramfs.sh
+	@INITRAMFS_NAME=$(INITRAMFS) bash ./tools/test-initramfs.sh
 
-# ---------------------------------------------------------
-# 5. run — depends on image
-# ---------------------------------------------------------
+# =========================================================
+# 5. Run EditOS
+# =========================================================
+
 .PHONY: run
 run: image
 	@echo "==> Running EditOS using QEMU: $(QEMU)"
 	$(QEMU_CMD)
 
-# ---------------------------------------------------------
-# 6. debug — depends on image
-# ---------------------------------------------------------
+# =========================================================
+# 6. Debug mode
+# =========================================================
+
 .PHONY: debug
 debug: image
 	@echo "==> Starting EditOS in QEMU debug mode..."
 	$(QEMU_CMD) -S -s
 
-# ---------------------------------------------------------
-# 7. clean
-# ---------------------------------------------------------
+# =========================================================
+# 7. Clean
+# =========================================================
+
 .PHONY: clean
 clean:
 	@echo "==> Cleaning image and initramfs"
 	@rm -f $(IMAGE)
-	@rm -f $(INITRAMFS_NAME)
+	@rm -f $(INITRAMFS)
 
-# ---------------------------------------------------------
-# 8. save
-# ---------------------------------------------------------
+# =========================================================
+# 8. Save
+# =========================================================
+
 .PHONY: save
 save:
 	@bash ./tools/save-all.sh
 
-# ---------------------------------------------------------
-# 9. full pipeline
-# ---------------------------------------------------------
+# =========================================================
+# 9. Full pipeline
+# =========================================================
+
 .PHONY: full
 full:
 	@$(MAKE) -s save
 	@$(MAKE) -s clean
+	@$(MAKE) -s busybox
+	@$(MAKE) -s initramfs
 	@$(MAKE) -s image
