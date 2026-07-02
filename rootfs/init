@@ -4,10 +4,12 @@
 #        EditOS init
 # ============================
 
-# Mount core kernel filesystems
 mount -t proc proc /proc
 mount -t sysfs sysfs /sys
-mount -t devtmpfs devtmpfs /dev
+
+# /dev is already populated by BusyBox applets
+# Do NOT mount devtmpfs here — it breaks /dev
+# mount -t devtmpfs devtmpfs /dev
 
 # Ensure essential TTY devices exist
 [ -e /dev/console ] || mknod /dev/console c 5 1
@@ -25,13 +27,16 @@ mdev -s
 # Ensure console still exists after mdev repopulates /dev
 [ -e /dev/console ] || mknod /dev/console c 5 1
 
+# Basic directories
+mkdir -p /run
+mkdir -p /var
+
 export PATH=/userspace/bin:/bin:/sbin
 
-sleep 1
 echo "=== EditOS init ==="
 echo "EditOS boot complete."
 
-# Stopping init restarts it again
+# Main shell loop
 while true; do
     setsid cttyhack /bin/sh
 done

@@ -874,7 +874,6 @@ findutils/lib.a
 init/lib.a
 (init/lib.a)bootchartd.o
 (init/lib.a)halt.o
-(init/lib.a)init.o
 libbb/lib.a
 (libbb/lib.a)ask_confirmation.o
 (libbb/lib.a)auto_string.o

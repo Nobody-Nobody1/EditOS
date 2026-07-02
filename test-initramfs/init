@@ -25,13 +25,18 @@ mdev -s
 # Ensure console still exists after mdev repopulates /dev
 [ -e /dev/console ] || mknod /dev/console c 5 1
 
+# Basic directories
+mkdir -p /run
+mkdir -p /var
+
+# PATH
 export PATH=/userspace/bin:/bin:/sbin
 
 sleep 1
 echo "=== EditOS init ==="
 echo "EditOS boot complete."
 
-# Stopping init restarts it again
+# Main shell loop
 while true; do
     setsid cttyhack /bin/sh
 done

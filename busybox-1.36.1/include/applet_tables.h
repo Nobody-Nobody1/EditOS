@@ -1,16 +1,16 @@
 /* This is a generated file, don't edit */
 
-#define NUM_APPLETS 401
+#define NUM_APPLETS 398
 #define KNOWN_APPNAME_OFFSETS 8
 
 const uint16_t applet_nameofs[] ALIGN2 = {
-314,
-667,
-1007,
-1344,
-1693,
-2088,
-2419,
+305,
+655,
+1002,
+1337,
+1680,
+2075,
+2403,
 };
 
 const char applet_names[] ALIGN1 = ""
@@ -152,7 +152,6 @@ const char applet_names[] ALIGN1 = ""
 "ifplugd" "\0"
 "ifup" "\0"
 "inetd" "\0"
-"init" "\0"
 "insmod" "\0"
 "install" "\0"
 "ionice" "\0"
@@ -177,7 +176,6 @@ const char applet_names[] ALIGN1 = ""
 "link" "\0"
 "linux32" "\0"
 "linux64" "\0"
-"linuxrc" "\0"
 "ln" "\0"
 "loadfont" "\0"
 "loadkmap" "\0"
@@ -345,7 +343,6 @@ const char applet_names[] ALIGN1 = ""
 "tail" "\0"
 "tar" "\0"
 "taskset" "\0"
-"tcpsvd" "\0"
 "tee" "\0"
 "telnet" "\0"
 "telnetd" "\0"
@@ -549,261 +546,258 @@ const char applet_names[] ALIGN1 = ""
 #define APPLET_NO_ifplugd 135
 #define APPLET_NO_ifup 136
 #define APPLET_NO_inetd 137
-#define APPLET_NO_init 138
-#define APPLET_NO_insmod 139
-#define APPLET_NO_install 140
-#define APPLET_NO_ionice 141
-#define APPLET_NO_iostat 142
-#define APPLET_NO_ip 143
-#define APPLET_NO_ipaddr 144
-#define APPLET_NO_ipcalc 145
-#define APPLET_NO_ipcrm 146
-#define APPLET_NO_ipcs 147
-#define APPLET_NO_iplink 148
-#define APPLET_NO_ipneigh 149
-#define APPLET_NO_iproute 150
-#define APPLET_NO_iprule 151
-#define APPLET_NO_iptunnel 152
-#define APPLET_NO_kbd_mode 153
-#define APPLET_NO_kill 154
-#define APPLET_NO_killall 155
-#define APPLET_NO_killall5 156
-#define APPLET_NO_klogd 157
-#define APPLET_NO_last 158
-#define APPLET_NO_less 159
-#define APPLET_NO_link 160
-#define APPLET_NO_linux32 161
-#define APPLET_NO_linux64 162
-#define APPLET_NO_linuxrc 163
-#define APPLET_NO_ln 164
-#define APPLET_NO_loadfont 165
-#define APPLET_NO_loadkmap 166
-#define APPLET_NO_logger 167
-#define APPLET_NO_login 168
-#define APPLET_NO_logname 169
-#define APPLET_NO_logread 170
-#define APPLET_NO_losetup 171
-#define APPLET_NO_lpd 172
-#define APPLET_NO_lpq 173
-#define APPLET_NO_lpr 174
-#define APPLET_NO_ls 175
-#define APPLET_NO_lsattr 176
-#define APPLET_NO_lsmod 177
-#define APPLET_NO_lsof 178
-#define APPLET_NO_lspci 179
-#define APPLET_NO_lsscsi 180
-#define APPLET_NO_lsusb 181
-#define APPLET_NO_lzcat 182
-#define APPLET_NO_lzma 183
-#define APPLET_NO_lzop 184
-#define APPLET_NO_makedevs 185
-#define APPLET_NO_makemime 186
-#define APPLET_NO_man 187
-#define APPLET_NO_md5sum 188
-#define APPLET_NO_mdev 189
-#define APPLET_NO_mesg 190
-#define APPLET_NO_microcom 191
-#define APPLET_NO_mim 192
-#define APPLET_NO_mkdir 193
-#define APPLET_NO_mkdosfs 194
-#define APPLET_NO_mke2fs 195
-#define APPLET_NO_mkfifo 196
-#define APPLET_NO_mknod 200
-#define APPLET_NO_mkpasswd 201
-#define APPLET_NO_mkswap 202
-#define APPLET_NO_mktemp 203
-#define APPLET_NO_modinfo 204
-#define APPLET_NO_modprobe 205
-#define APPLET_NO_more 206
-#define APPLET_NO_mount 207
-#define APPLET_NO_mountpoint 208
-#define APPLET_NO_mpstat 209
-#define APPLET_NO_mt 210
-#define APPLET_NO_mv 211
-#define APPLET_NO_nameif 212
-#define APPLET_NO_nanddump 213
-#define APPLET_NO_nandwrite 214
-#define APPLET_NO_nc 216
-#define APPLET_NO_netstat 217
-#define APPLET_NO_nice 218
-#define APPLET_NO_nl 219
-#define APPLET_NO_nmeter 220
-#define APPLET_NO_nohup 221
-#define APPLET_NO_nologin 222
-#define APPLET_NO_nproc 223
-#define APPLET_NO_nsenter 224
-#define APPLET_NO_nslookup 225
-#define APPLET_NO_ntpd 226
-#define APPLET_NO_od 227
-#define APPLET_NO_openvt 228
-#define APPLET_NO_partprobe 229
-#define APPLET_NO_passwd 230
-#define APPLET_NO_paste 231
-#define APPLET_NO_patch 232
-#define APPLET_NO_pgrep 233
-#define APPLET_NO_pidof 234
-#define APPLET_NO_ping 235
-#define APPLET_NO_ping6 236
-#define APPLET_NO_pipe_progress 237
-#define APPLET_NO_pivot_root 238
-#define APPLET_NO_pkill 239
-#define APPLET_NO_pmap 240
-#define APPLET_NO_popmaildir 241
-#define APPLET_NO_poweroff 242
-#define APPLET_NO_powertop 243
-#define APPLET_NO_printenv 244
-#define APPLET_NO_printf 245
-#define APPLET_NO_ps 246
-#define APPLET_NO_pscan 247
-#define APPLET_NO_pstree 248
-#define APPLET_NO_pwd 249
-#define APPLET_NO_pwdx 250
-#define APPLET_NO_raidautorun 251
-#define APPLET_NO_rdate 252
-#define APPLET_NO_rdev 253
-#define APPLET_NO_readahead 254
-#define APPLET_NO_readlink 255
-#define APPLET_NO_readprofile 256
-#define APPLET_NO_realpath 257
-#define APPLET_NO_reboot 258
-#define APPLET_NO_reformime 259
-#define APPLET_NO_renice 261
-#define APPLET_NO_reset 262
-#define APPLET_NO_resize 263
-#define APPLET_NO_resume 264
-#define APPLET_NO_rev 265
-#define APPLET_NO_rm 266
-#define APPLET_NO_rmdir 267
-#define APPLET_NO_rmmod 268
-#define APPLET_NO_route 269
-#define APPLET_NO_rpm 270
-#define APPLET_NO_rpm2cpio 271
-#define APPLET_NO_rtcwake 272
-#define APPLET_NO_runlevel 275
-#define APPLET_NO_runsv 276
-#define APPLET_NO_runsvdir 277
-#define APPLET_NO_rx 278
-#define APPLET_NO_script 279
-#define APPLET_NO_scriptreplay 280
-#define APPLET_NO_sed 281
-#define APPLET_NO_seedrng 282
-#define APPLET_NO_sendmail 283
-#define APPLET_NO_seq 284
-#define APPLET_NO_setarch 285
-#define APPLET_NO_setconsole 286
-#define APPLET_NO_setfattr 287
-#define APPLET_NO_setfont 288
-#define APPLET_NO_setkeycodes 289
-#define APPLET_NO_setlogcons 290
-#define APPLET_NO_setpriv 291
-#define APPLET_NO_setserial 292
-#define APPLET_NO_setsid 293
-#define APPLET_NO_setuidgid 294
-#define APPLET_NO_sh 295
-#define APPLET_NO_sha1sum 296
-#define APPLET_NO_sha256sum 297
-#define APPLET_NO_sha3sum 298
-#define APPLET_NO_sha512sum 299
-#define APPLET_NO_showkey 300
-#define APPLET_NO_shred 301
-#define APPLET_NO_shuf 302
-#define APPLET_NO_slattach 303
-#define APPLET_NO_sleep 304
-#define APPLET_NO_smemcap 305
-#define APPLET_NO_softlimit 306
-#define APPLET_NO_sort 307
-#define APPLET_NO_split 308
-#define APPLET_NO_ssl_client 309
-#define APPLET_NO_stat 311
-#define APPLET_NO_strings 312
-#define APPLET_NO_stty 313
-#define APPLET_NO_su 314
-#define APPLET_NO_sulogin 315
-#define APPLET_NO_sum 316
-#define APPLET_NO_sv 317
-#define APPLET_NO_svc 318
-#define APPLET_NO_svlogd 319
-#define APPLET_NO_svok 320
-#define APPLET_NO_swapoff 321
-#define APPLET_NO_swapon 322
-#define APPLET_NO_switch_root 323
-#define APPLET_NO_sync 324
-#define APPLET_NO_sysctl 325
-#define APPLET_NO_syslogd 326
-#define APPLET_NO_tac 327
-#define APPLET_NO_tail 328
-#define APPLET_NO_tar 329
-#define APPLET_NO_taskset 330
-#define APPLET_NO_tcpsvd 331
-#define APPLET_NO_tee 332
-#define APPLET_NO_telnet 333
-#define APPLET_NO_telnetd 334
-#define APPLET_NO_test 335
-#define APPLET_NO_tftp 336
-#define APPLET_NO_tftpd 337
-#define APPLET_NO_time 338
-#define APPLET_NO_timeout 339
-#define APPLET_NO_top 340
-#define APPLET_NO_touch 341
-#define APPLET_NO_tr 342
-#define APPLET_NO_traceroute 343
-#define APPLET_NO_traceroute6 344
-#define APPLET_NO_tree 345
-#define APPLET_NO_true 346
-#define APPLET_NO_truncate 347
-#define APPLET_NO_ts 348
-#define APPLET_NO_tsort 349
-#define APPLET_NO_tty 350
-#define APPLET_NO_ttysize 351
-#define APPLET_NO_tunctl 352
-#define APPLET_NO_ubiattach 353
-#define APPLET_NO_ubidetach 354
-#define APPLET_NO_ubimkvol 355
-#define APPLET_NO_ubirename 356
-#define APPLET_NO_ubirmvol 357
-#define APPLET_NO_ubirsvol 358
-#define APPLET_NO_ubiupdatevol 359
-#define APPLET_NO_udhcpc 360
-#define APPLET_NO_udhcpc6 361
-#define APPLET_NO_udhcpd 362
-#define APPLET_NO_udpsvd 363
-#define APPLET_NO_uevent 364
-#define APPLET_NO_umount 365
-#define APPLET_NO_uname 366
-#define APPLET_NO_unexpand 367
-#define APPLET_NO_uniq 368
-#define APPLET_NO_unix2dos 369
-#define APPLET_NO_unlink 370
-#define APPLET_NO_unlzma 371
-#define APPLET_NO_unshare 372
-#define APPLET_NO_unxz 373
-#define APPLET_NO_unzip 374
-#define APPLET_NO_uptime 375
-#define APPLET_NO_users 376
-#define APPLET_NO_usleep 377
-#define APPLET_NO_uudecode 378
-#define APPLET_NO_uuencode 379
-#define APPLET_NO_vconfig 380
-#define APPLET_NO_vi 381
-#define APPLET_NO_vlock 382
-#define APPLET_NO_volname 383
-#define APPLET_NO_w 384
-#define APPLET_NO_wall 385
-#define APPLET_NO_watch 386
-#define APPLET_NO_watchdog 387
-#define APPLET_NO_wc 388
-#define APPLET_NO_wget 389
-#define APPLET_NO_which 390
-#define APPLET_NO_who 391
-#define APPLET_NO_whoami 392
-#define APPLET_NO_whois 393
-#define APPLET_NO_xargs 394
-#define APPLET_NO_xxd 395
-#define APPLET_NO_xz 396
-#define APPLET_NO_xzcat 397
-#define APPLET_NO_yes 398
-#define APPLET_NO_zcat 399
-#define APPLET_NO_zcip 400
+#define APPLET_NO_insmod 138
+#define APPLET_NO_install 139
+#define APPLET_NO_ionice 140
+#define APPLET_NO_iostat 141
+#define APPLET_NO_ip 142
+#define APPLET_NO_ipaddr 143
+#define APPLET_NO_ipcalc 144
+#define APPLET_NO_ipcrm 145
+#define APPLET_NO_ipcs 146
+#define APPLET_NO_iplink 147
+#define APPLET_NO_ipneigh 148
+#define APPLET_NO_iproute 149
+#define APPLET_NO_iprule 150
+#define APPLET_NO_iptunnel 151
+#define APPLET_NO_kbd_mode 152
+#define APPLET_NO_kill 153
+#define APPLET_NO_killall 154
+#define APPLET_NO_killall5 155
+#define APPLET_NO_klogd 156
+#define APPLET_NO_last 157
+#define APPLET_NO_less 158
+#define APPLET_NO_link 159
+#define APPLET_NO_linux32 160
+#define APPLET_NO_linux64 161
+#define APPLET_NO_ln 162
+#define APPLET_NO_loadfont 163
+#define APPLET_NO_loadkmap 164
+#define APPLET_NO_logger 165
+#define APPLET_NO_login 166
+#define APPLET_NO_logname 167
+#define APPLET_NO_logread 168
+#define APPLET_NO_losetup 169
+#define APPLET_NO_lpd 170
+#define APPLET_NO_lpq 171
+#define APPLET_NO_lpr 172
+#define APPLET_NO_ls 173
+#define APPLET_NO_lsattr 174
+#define APPLET_NO_lsmod 175
+#define APPLET_NO_lsof 176
+#define APPLET_NO_lspci 177
+#define APPLET_NO_lsscsi 178
+#define APPLET_NO_lsusb 179
+#define APPLET_NO_lzcat 180
+#define APPLET_NO_lzma 181
+#define APPLET_NO_lzop 182
+#define APPLET_NO_makedevs 183
+#define APPLET_NO_makemime 184
+#define APPLET_NO_man 185
+#define APPLET_NO_md5sum 186
+#define APPLET_NO_mdev 187
+#define APPLET_NO_mesg 188
+#define APPLET_NO_microcom 189
+#define APPLET_NO_mim 190
+#define APPLET_NO_mkdir 191
+#define APPLET_NO_mkdosfs 192
+#define APPLET_NO_mke2fs 193
+#define APPLET_NO_mkfifo 194
+#define APPLET_NO_mknod 198
+#define APPLET_NO_mkpasswd 199
+#define APPLET_NO_mkswap 200
+#define APPLET_NO_mktemp 201
+#define APPLET_NO_modinfo 202
+#define APPLET_NO_modprobe 203
+#define APPLET_NO_more 204
+#define APPLET_NO_mount 205
+#define APPLET_NO_mountpoint 206
+#define APPLET_NO_mpstat 207
+#define APPLET_NO_mt 208
+#define APPLET_NO_mv 209
+#define APPLET_NO_nameif 210
+#define APPLET_NO_nanddump 211
+#define APPLET_NO_nandwrite 212
+#define APPLET_NO_nc 214
+#define APPLET_NO_netstat 215
+#define APPLET_NO_nice 216
+#define APPLET_NO_nl 217
+#define APPLET_NO_nmeter 218
+#define APPLET_NO_nohup 219
+#define APPLET_NO_nologin 220
+#define APPLET_NO_nproc 221
+#define APPLET_NO_nsenter 222
+#define APPLET_NO_nslookup 223
+#define APPLET_NO_ntpd 224
+#define APPLET_NO_od 225
+#define APPLET_NO_openvt 226
+#define APPLET_NO_partprobe 227
+#define APPLET_NO_passwd 228
+#define APPLET_NO_paste 229
+#define APPLET_NO_patch 230
+#define APPLET_NO_pgrep 231
+#define APPLET_NO_pidof 232
+#define APPLET_NO_ping 233
+#define APPLET_NO_ping6 234
+#define APPLET_NO_pipe_progress 235
+#define APPLET_NO_pivot_root 236
+#define APPLET_NO_pkill 237
+#define APPLET_NO_pmap 238
+#define APPLET_NO_popmaildir 239
+#define APPLET_NO_poweroff 240
+#define APPLET_NO_powertop 241
+#define APPLET_NO_printenv 242
+#define APPLET_NO_printf 243
+#define APPLET_NO_ps 244
+#define APPLET_NO_pscan 245
+#define APPLET_NO_pstree 246
+#define APPLET_NO_pwd 247
+#define APPLET_NO_pwdx 248
+#define APPLET_NO_raidautorun 249
+#define APPLET_NO_rdate 250
+#define APPLET_NO_rdev 251
+#define APPLET_NO_readahead 252
+#define APPLET_NO_readlink 253
+#define APPLET_NO_readprofile 254
+#define APPLET_NO_realpath 255
+#define APPLET_NO_reboot 256
+#define APPLET_NO_reformime 257
+#define APPLET_NO_renice 259
+#define APPLET_NO_reset 260
+#define APPLET_NO_resize 261
+#define APPLET_NO_resume 262
+#define APPLET_NO_rev 263
+#define APPLET_NO_rm 264
+#define APPLET_NO_rmdir 265
+#define APPLET_NO_rmmod 266
+#define APPLET_NO_route 267
+#define APPLET_NO_rpm 268
+#define APPLET_NO_rpm2cpio 269
+#define APPLET_NO_rtcwake 270
+#define APPLET_NO_runlevel 273
+#define APPLET_NO_runsv 274
+#define APPLET_NO_runsvdir 275
+#define APPLET_NO_rx 276
+#define APPLET_NO_script 277
+#define APPLET_NO_scriptreplay 278
+#define APPLET_NO_sed 279
+#define APPLET_NO_seedrng 280
+#define APPLET_NO_sendmail 281
+#define APPLET_NO_seq 282
+#define APPLET_NO_setarch 283
+#define APPLET_NO_setconsole 284
+#define APPLET_NO_setfattr 285
+#define APPLET_NO_setfont 286
+#define APPLET_NO_setkeycodes 287
+#define APPLET_NO_setlogcons 288
+#define APPLET_NO_setpriv 289
+#define APPLET_NO_setserial 290
+#define APPLET_NO_setsid 291
+#define APPLET_NO_setuidgid 292
+#define APPLET_NO_sh 293
+#define APPLET_NO_sha1sum 294
+#define APPLET_NO_sha256sum 295
+#define APPLET_NO_sha3sum 296
+#define APPLET_NO_sha512sum 297
+#define APPLET_NO_showkey 298
+#define APPLET_NO_shred 299
+#define APPLET_NO_shuf 300
+#define APPLET_NO_slattach 301
+#define APPLET_NO_sleep 302
+#define APPLET_NO_smemcap 303
+#define APPLET_NO_softlimit 304
+#define APPLET_NO_sort 305
+#define APPLET_NO_split 306
+#define APPLET_NO_ssl_client 307
+#define APPLET_NO_stat 309
+#define APPLET_NO_strings 310
+#define APPLET_NO_stty 311
+#define APPLET_NO_su 312
+#define APPLET_NO_sulogin 313
+#define APPLET_NO_sum 314
+#define APPLET_NO_sv 315
+#define APPLET_NO_svc 316
+#define APPLET_NO_svlogd 317
+#define APPLET_NO_svok 318
+#define APPLET_NO_swapoff 319
+#define APPLET_NO_swapon 320
+#define APPLET_NO_switch_root 321
+#define APPLET_NO_sync 322
+#define APPLET_NO_sysctl 323
+#define APPLET_NO_syslogd 324
+#define APPLET_NO_tac 325
+#define APPLET_NO_tail 326
+#define APPLET_NO_tar 327
+#define APPLET_NO_taskset 328
+#define APPLET_NO_tee 329
+#define APPLET_NO_telnet 330
+#define APPLET_NO_telnetd 331
+#define APPLET_NO_test 332
+#define APPLET_NO_tftp 333
+#define APPLET_NO_tftpd 334
+#define APPLET_NO_time 335
+#define APPLET_NO_timeout 336
+#define APPLET_NO_top 337
+#define APPLET_NO_touch 338
+#define APPLET_NO_tr 339
+#define APPLET_NO_traceroute 340
+#define APPLET_NO_traceroute6 341
+#define APPLET_NO_tree 342
+#define APPLET_NO_true 343
+#define APPLET_NO_truncate 344
+#define APPLET_NO_ts 345
+#define APPLET_NO_tsort 346
+#define APPLET_NO_tty 347
+#define APPLET_NO_ttysize 348
+#define APPLET_NO_tunctl 349
+#define APPLET_NO_ubiattach 350
+#define APPLET_NO_ubidetach 351
+#define APPLET_NO_ubimkvol 352
+#define APPLET_NO_ubirename 353
+#define APPLET_NO_ubirmvol 354
+#define APPLET_NO_ubirsvol 355
+#define APPLET_NO_ubiupdatevol 356
+#define APPLET_NO_udhcpc 357
+#define APPLET_NO_udhcpc6 358
+#define APPLET_NO_udhcpd 359
+#define APPLET_NO_udpsvd 360
+#define APPLET_NO_uevent 361
+#define APPLET_NO_umount 362
+#define APPLET_NO_uname 363
+#define APPLET_NO_unexpand 364
+#define APPLET_NO_uniq 365
+#define APPLET_NO_unix2dos 366
+#define APPLET_NO_unlink 367
+#define APPLET_NO_unlzma 368
+#define APPLET_NO_unshare 369
+#define APPLET_NO_unxz 370
+#define APPLET_NO_unzip 371
+#define APPLET_NO_uptime 372
+#define APPLET_NO_users 373
+#define APPLET_NO_usleep 374
+#define APPLET_NO_uudecode 375
+#define APPLET_NO_uuencode 376
+#define APPLET_NO_vconfig 377
+#define APPLET_NO_vi 378
+#define APPLET_NO_vlock 379
+#define APPLET_NO_volname 380
+#define APPLET_NO_w 381
+#define APPLET_NO_wall 382
+#define APPLET_NO_watch 383
+#define APPLET_NO_watchdog 384
+#define APPLET_NO_wc 385
+#define APPLET_NO_wget 386
+#define APPLET_NO_which 387
+#define APPLET_NO_who 388
+#define APPLET_NO_whoami 389
+#define APPLET_NO_whois 390
+#define APPLET_NO_xargs 391
+#define APPLET_NO_xxd 392
+#define APPLET_NO_xz 393
+#define APPLET_NO_xzcat 394
+#define APPLET_NO_yes 395
+#define APPLET_NO_zcat 396
+#define APPLET_NO_zcip 397
 
 #ifndef SKIP_applet_main
 int (*const applet_main[])(int argc, char **argv) = {
@@ -945,7 +939,6 @@ ifenslave_main,
 ifplugd_main,
 ifupdown_main,
 inetd_main,
-init_main,
 modprobe_main,
 install_main,
 ionice_main,
@@ -970,7 +963,6 @@ less_main,
 link_main,
 setarch_main,
 setarch_main,
-init_main,
 ln_main,
 loadfont_main,
 loadkmap_main,
@@ -1138,7 +1130,6 @@ tac_main,
 tail_main,
 tar_main,
 taskset_main,
-tcpudpsvd_main,
 tee_main,
 telnet_main,
 telnetd_main,
@@ -1253,6 +1244,42 @@ const uint8_t applet_suid[] ALIGN1 = {
 0x00,
 0x00,
 0x00,
+0x20,
+0x00,
+0x00,
+0x00,
+0x00,
+0x00,
+0x00,
+0x00,
+0x00,
+0x00,
+0x04,
+0x00,
+0x00,
+0x00,
+0x00,
+0x00,
+0x02,
+0x14,
+0x00,
+0x00,
+0x00,
+0x00,
+0x00,
+0x00,
+0x00,
+0x00,
+0x00,
+0x00,
+0x00,
+0x00,
+0x00,
+0x00,
+0x00,
+0x00,
+0x00,
+0x00,
 0x00,
 0x02,
 0x00,
@@ -1261,54 +1288,17 @@ const uint8_t applet_suid[] ALIGN1 = {
 0x00,
 0x00,
 0x00,
-0x00,
-0x00,
-0x40,
-0x00,
+0x05,
 0x00,
 0x00,
 0x00,
 0x00,
+0x00,
+0x00,
+0x00,
+0x00,
+0x80,
 0x20,
-0x40,
-0x01,
-0x00,
-0x00,
-0x00,
-0x00,
-0x00,
-0x00,
-0x00,
-0x00,
-0x00,
-0x00,
-0x00,
-0x00,
-0x00,
-0x00,
-0x00,
-0x00,
-0x00,
-0x00,
-0x20,
-0x00,
-0x00,
-0x00,
-0x00,
-0x00,
-0x00,
-0x40,
-0x01,
-0x00,
-0x00,
-0x00,
-0x00,
-0x00,
-0x00,
-0x00,
-0x00,
-0x20,
-0x08,
 0x00,
 0x00,
 0x00,
@@ -1385,19 +1375,18 @@ const uint8_t applet_install_loc[] ALIGN1 = {
 0x22,
 0x42,
 0x42,
-0x22,
-0x13,
-0x21,
-0x12,
-0x33,
-0x22,
-0x22,
-0x12,
-0x31,
-0x24,
-0x33,
+0x32,
 0x11,
-0x01,
+0x22,
+0x31,
+0x23,
+0x22,
+0x22,
+0x11,
+0x43,
+0x32,
+0x13,
+0x11,
 0x41,
 0x32,
 0x31,
@@ -1482,39 +1471,38 @@ const uint8_t applet_install_loc[] ALIGN1 = {
 0x32,
 0x13,
 0x33,
-0x33,
-0x34,
 0x43,
 0x33,
-0x13,
-0x33,
-0x33,
-0x31,
-0x33,
-0x33,
-0x42,
-0x44,
-0x44,
-0x44,
-0x32,
 0x34,
-0x12,
+0x33,
 0x31,
-0x33,
-0x33,
-0x33,
 0x33,
 0x13,
 0x33,
-0x12,
+0x33,
+0x23,
+0x44,
+0x44,
+0x44,
+0x24,
+0x43,
+0x23,
+0x11,
+0x33,
+0x33,
+0x33,
+0x33,
+0x33,
+0x31,
+0x23,
+0x31,
+0x33,
+0x13,
+0x32,
+0x33,
+0x33,
+0x33,
 0x33,
 0x33,
 0x21,
-0x33,
-0x33,
-0x33,
-0x33,
-0x33,
-0x13,
-0x02,
 };

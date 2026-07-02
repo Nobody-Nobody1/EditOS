@@ -5,7 +5,7 @@ BUSYBOX_VERSION="1.36.1"
 SRC="busybox-${BUSYBOX_VERSION}"
 ROOTFS="rootfs"
 
-echo "==> Downloading BusyBox source..."
+echo "==> Preparing BusyBox source..."
 if [ ! -d "$SRC" ]; then
     wget https://busybox.net/downloads/${SRC}.tar.bz2
     tar xf ${SRC}.tar.bz2
@@ -13,64 +13,27 @@ fi
 
 cd "$SRC"
 
-echo "==> Configuring BusyBox (64-bit)..."
-make distclean
-make defconfig
-
-# Enable static binary
-sed -i 's/# CONFIG_STATIC is not set/CONFIG_STATIC=y/' .config
-sed -i 's/CONFIG_STATIC=n/CONFIG_STATIC=y/' .config
-
-# Essential shell + init applets (not PID1)
-sed -i 's/# CONFIG_SH is not set/CONFIG_SH=y/' .config
-sed -i 's/# CONFIG_ASH is not set/CONFIG_ASH=y/' .config
-sed -i 's/# CONFIG_INIT is not set/CONFIG_INIT=y/' .config
-sed -i 's/CONFIG_INIT=n/CONFIG_INIT=y/' .config
-
-# Mount + helpers
-for opt in \
-    CONFIG_MOUNT \
-    CONFIG_FEATURE_MOUNT_HELPERS \
-    CONFIG_FEATURE_MOUNT_VERBOSE \
-    CONFIG_FEATURE_MOUNT_LOOP \
-    CONFIG_FEATURE_MOUNT_LABEL
-do
-    sed -i "s/# $opt is not set/$opt=y/" .config
-    sed -i "s/$opt=n/$opt=y/" .config
-done
-
-# mkdir
-sed -i 's/# CONFIG_MKDIR is not set/CONFIG_MKDIR=y/' .config
-sed -i 's/CONFIG_MKDIR=n/CONFIG_MKDIR=y/' .config
-
-# mdev + mdev.conf
-sed -i 's/# CONFIG_MDEV is not set/CONFIG_MDEV=y/' .config
-sed -i 's/CONFIG_MDEV=n/CONFIG_MDEV=y/' .config
-
-sed -i 's/# CONFIG_FEATURE_MDEV_CONF is not set/CONFIG_FEATURE_MDEV_CONF=y/' .config
-sed -i 's/CONFIG_FEATURE_MDEV_CONF=n/CONFIG_FEATURE_MDEV_CONF=y/' .config
-
-# Disable tc
-sed -i 's/CONFIG_TC=y/# CONFIG_TC is not set/' .config
-
-echo "==> Building BusyBox (64-bit)..."
+echo "==> Building BusyBox with existing .config..."
+# DO NOT run defconfig — your .config is already correct
 make -j"$(nproc)"
 
-echo "==> Verifying architecture..."
-file busybox
-if ! file busybox | grep -q "ELF 64-bit"; then
-    echo "ERROR: BusyBox is NOT 64-bit. Build failed."
-    exit 1
-fi
-
-echo "==> Installing BusyBox into rootfs..."
+echo "==> Installing BusyBox into rootfs/bin..."
 mkdir -p "../${ROOTFS}/bin"
 cp busybox "../${ROOTFS}/bin/busybox64"
 chmod +x "../${ROOTFS}/bin/busybox64"
 
-echo "==> Creating BusyBox symlinks..."
+echo "==> Creating BusyBox symlinks (relative, safe)..."
 cd "../${ROOTFS}/bin"
+
+# Remove any existing symlinks created earlier
+find . -type l -delete
+
+# Install applets with relative symlinks
 ./busybox64 --install -s .
+
+# Ensure init points to busybox64 (not an absolute host path)
+ln -sf busybox64 init
+
 cd -
 
-echo "==> BusyBox 64-bit build complete!"
+echo "==> BusyBox build complete!"

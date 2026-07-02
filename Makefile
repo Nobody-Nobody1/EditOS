@@ -27,12 +27,15 @@ QEMU_FLAGS = -m 512M -drive file=$(IMAGE),format=raw -vga std -display sdl
 # 1. BusyBox (64-bit only)
 # =========================================================
 
+# Build BusyBox only if busybox64 is missing
 rootfs/bin/busybox64:
-	@echo "==> Building BusyBox (64-bit)..."
+	@echo "==> BusyBox binary missing, rebuilding..."
 	@bash $(BUSYBOX_SCRIPT_64)
 
+# BusyBox target depends on the binary, so it won't rebuild unless needed
 .PHONY: busybox
 busybox: rootfs/bin/busybox64
+	@echo "==> BusyBox already built."
 
 # =========================================================
 # 2. Unified Initramfs
@@ -40,7 +43,7 @@ busybox: rootfs/bin/busybox64
 
 .PHONY: initramfs
 initramfs: busybox
-	@INITRAMFS_NAME=$(INITRAMFS) bash ./tools/build-initramfs.sh
+	@INITRAMFS_NAME=$(INITRAMFS) sudo bash ./tools/build-initramfs.sh
 
 # =========================================================
 # 3. Hybrid BIOS+UEFI Image

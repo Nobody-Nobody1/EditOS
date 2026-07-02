@@ -92,18 +92,18 @@ COMMANDS
             fuser, getopt, getty, grep, groups, gunzip, gzip, halt, hd, hdparm,
             head, hexdump, hexedit, hostid, hostname, httpd, hush, hwclock,
             i2cdetect, i2cdump, i2cget, i2cset, i2ctransfer, id, ifconfig,
-            ifdown, ifenslave, ifplugd, ifup, inetd, init, insmod, install,
-            ionice, iostat, ip, ipaddr, ipcalc, ipcrm, ipcs, iplink, ipneigh,
-            iproute, iprule, iptunnel, kbd_mode, kill, killall, killall5, klogd,
-            last, less, link, linux32, linux64, linuxrc, ln, loadfont, loadkmap,
-            logger, login, logname, logread, losetup, lpd, lpq, lpr, ls, lsattr,
-            lsmod, lsof, lspci, lsscsi, lsusb, lzcat, lzma, lzop, makedevs,
-            makemime, man, md5sum, mdev, mesg, microcom, mim, mkdir, mkdosfs,
-            mke2fs, mkfifo, mkfs.ext2, mkfs.minix, mkfs.vfat, mknod, mkpasswd,
-            mkswap, mktemp, modinfo, modprobe, more, mount, mountpoint, mpstat,
-            mt, mv, nameif, nanddump, nandwrite, nbd-client, nc, netstat, nice,
-            nl, nmeter, nohup, nologin, nproc, nsenter, nslookup, ntpd, od,
-            openvt, partprobe, passwd, paste, patch, pgrep, pidof, ping, ping6,
+            ifdown, ifenslave, ifplugd, ifup, inetd, insmod, install, ionice,
+            iostat, ip, ipaddr, ipcalc, ipcrm, ipcs, iplink, ipneigh, iproute,
+            iprule, iptunnel, kbd_mode, kill, killall, killall5, klogd, last,
+            less, link, linux32, linux64, ln, loadfont, loadkmap, logger, login,
+            logname, logread, losetup, lpd, lpq, lpr, ls, lsattr, lsmod, lsof,
+            lspci, lsscsi, lsusb, lzcat, lzma, lzop, makedevs, makemime, man,
+            md5sum, mdev, mesg, microcom, mim, mkdir, mkdosfs, mke2fs, mkfifo,
+            mkfs.ext2, mkfs.minix, mkfs.vfat, mknod, mkpasswd, mkswap, mktemp,
+            modinfo, modprobe, more, mount, mountpoint, mpstat, mt, mv, nameif,
+            nanddump, nandwrite, nbd-client, nc, netstat, nice, nl, nmeter,
+            nohup, nologin, nproc, nsenter, nslookup, ntpd, od, openvt,
+            partprobe, passwd, paste, patch, pgrep, pidof, ping, ping6,
             pipe_progress, pivot_root, pkill, pmap, popmaildir, poweroff,
             powertop, printenv, printf, ps, pscan, pstree, pwd, pwdx,
             raidautorun, rdate, rdev, readahead, readlink, readprofile,
@@ -116,7 +116,7 @@ COMMANDS
             showkey, shred, shuf, slattach, sleep, smemcap, softlimit, sort,
             split, ssl_client, start-stop-daemon, stat, strings, stty, su,
             sulogin, sum, sv, svc, svlogd, svok, swapoff, swapon, switch_root,
-            sync, sysctl, syslogd, tac, tail, tar, taskset, tcpsvd, tee, telnet,
+            sync, sysctl, syslogd, tac, tail, tar, taskset, tee, telnet,
             telnetd, test, tftp, tftpd, time, timeout, top, touch, tr,
             traceroute, traceroute6, tree, true, truncate, ts, tsort, tty,
             ttysize, tunctl, ubiattach, ubidetach, ubimkvol, ubirename,
@@ -1695,16 +1695,6 @@ COMMAND DESCRIPTIONS
                 -R N    Pause services after N connects/min
                         (default 0 - disabled)
                 Default CONFFILE is /etc/inetd.conf
-
-    init
-        init
-
-        Init is the first process started during boot. It never exits. It
-        (re)spawns children according to /etc/inittab. Signals:
-
-        HUP: reload /etc/inittab TSTP: stop respawning until CONT QUIT:
-        re-exec another init USR1/TERM/USR2/INT: run
-        halt/reboot/poweroff/Ctrl-Alt-Del script
 
     insmod
         insmod FILE [SYMBOL=VALUE]...
@@ -3660,35 +3650,6 @@ COMMAND DESCRIPTIONS
                 -p      Operate on PID
                 -a      Operate on all threads
                 -c      Affinity is a list, not mask
-
-    tcpsvd
-        tcpsvd [-hEv] [-c N] [-C N[:MSG]] [-b N] [-u USER] [-l NAME] IP PORT
-        PROG
-
-        Create TCP socket, bind to IP:PORT and listen for incoming
-        connections. Run PROG for each connection.
-
-                IP PORT         IP:PORT to listen on
-                PROG ARGS       Program to run
-                -u USER[:GRP]   Change to user/group after bind
-                -c N            Up to N connections simultaneously (default 30)
-                -b N            Allow backlog of approximately N TCP SYNs (default 20)
-                -C N[:MSG]      Allow only up to N connections from the same IP:
-                                new connections from this IP address are closed
-                                immediately, MSG is written to the peer before close
-                -E              Don't set up environment
-                -h              Look up peer's hostname
-                -l NAME         Local hostname (else look up local hostname in DNS)
-                -v              Verbose
-
-        Environment if no -E: PROTO='TCP' TCPREMOTEADDR='ip:port'
-        ('[ip]:port' for IPv6) TCPLOCALADDR='ip:port'
-        TCPORIGDSTADDR='ip:port' of destination before firewall Useful for
-        REDIRECTed-to-local connections: iptables -t nat -A PREROUTING -p
-        tcp --dport 80 -j REDIRECT --to 8080
-        TCPCONCURRENCY=num_of_connects_from_this_ip If -h:
-        TCPLOCALHOST='hostname' (-l NAME is used if specified)
-        TCPREMOTEHOST='hostname'
 
     tee tee [-ai] [FILE]...
 
