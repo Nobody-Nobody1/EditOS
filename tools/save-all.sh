@@ -1,19 +1,14 @@
 #!/bin/bash
 set -e
 
-echo "=== EditOS Artifact Saver (Unified 64-bit) ==="
+echo "=== EditOS Artifact Saver (Syslinux-only, WSL-corrected) ==="
 
 DEST="./artifacts"
-mkdir -p "$DEST"
-rm -rf "$DEST/kernel"
-rm -rf "$DEST/syslinux"
-rm -rf "$DEST/uefi"
+mkdir -p "$DEST/kernel" "$DEST/syslinux" "$DEST/uefi"
 
-mkdir -p "$DEST/kernel"
-mkdir -p "$DEST/syslinux"
-mkdir -p "$DEST/uefi"
-
-# --- Step 1: Kernel source directory ---
+# ------------------------------------------------------------
+# 1. Kernel artifacts
+# ------------------------------------------------------------
 KERNEL="./kernel/64-bit/linux-6.6.7-64"
 
 if [ ! -d "$KERNEL" ]; then
@@ -21,44 +16,50 @@ if [ ! -d "$KERNEL" ]; then
     exit 1
 fi
 
-echo "64-bit kernel: $KERNEL"
-
-# --- Step 2: Save kernel artifacts ---
-echo "Saving 64-bit kernel artifacts..."
+echo "[1] Saving kernel artifacts..."
 
 cp "$KERNEL/.config"               "$DEST/kernel/kernel-config.txt"
 cp "$KERNEL/arch/x86/boot/bzImage" "$DEST/kernel/bzImage64"
 cp "$KERNEL/vmlinux"               "$DEST/kernel/vmlinux64"
 cp "$KERNEL/System.map"            "$DEST/kernel/System.map64"
 
-echo "Saved 64-bit artifacts."
+echo "✓ Kernel artifacts saved."
 
-# --- Step 3: Save Syslinux modules ---
-echo "Saving Syslinux modules..."
+# ------------------------------------------------------------
+# 2. Syslinux BIOS modules
+# ------------------------------------------------------------
+echo "[2] Saving Syslinux BIOS modules..."
 
-SYSLINUX_SRC="/usr/lib/syslinux/modules/bios"
-SYSLINUX_DEST="$DEST/syslinux"
+SYSLINUX_BIOS="/usr/lib/syslinux/modules/bios"
 
 for mod in menu.c32 libcom32.c32 libutil.c32; do
-    if [ -f "$SYSLINUX_SRC/$mod" ]; then
-        cp "$SYSLINUX_SRC/$mod" "$SYSLINUX_DEST/"
-        echo "Saved $mod"
+    if [ -f "$SYSLINUX_BIOS/$mod" ]; then
+        cp "$SYSLINUX_BIOS/$mod" "$DEST/syslinux/"
+        echo "✓ Saved BIOS module: $mod"
     else
-        echo "Warning: $mod not found in $SYSLINUX_SRC"
+        echo "⚠ Warning: BIOS module $mod not found in $SYSLINUX_BIOS"
     fi
 done
 
-# --- Step 4: Save UEFI bootloader ---
-echo "Saving UEFI bootloader..."
+# ------------------------------------------------------------
+# 3. Syslinux UEFI loader (WSL-corrected)
+# ------------------------------------------------------------
+echo "[3] Saving Syslinux UEFI loader..."
 
-GRUB_EFI="/usr/lib/grub/x86_64-efi/monolithic/grubx64.efi"
+# UEFI loader (syslinux.efi) lives here:
+UEFI_LOADER="/usr/lib/SYSLINUX.EFI/efi64/syslinux.efi"
 
-if [ -f "$GRUB_EFI" ]; then
-    cp "$GRUB_EFI" "$DEST/uefi/BOOTX64.EFI"
-    echo "Saved BOOTX64.EFI (from monolithic grubx64.efi)"
-else
-    echo "ERROR: grubx64.efi not found in monolithic directory."
-    exit 1
+# UEFI core (ldlinux.e64) lives here:
+UEFI_CORE="/usr/lib/syslinux/modules/efi64/ldlinux.e64"
+
+if [ -f "$UEFI_LOADER" ] && [ -f "$UEFI_CORE" ]; then
+    cp "$UEFI_LOADER" "$DEST/uefi/BOOTX64.EFI"
+    cp "$UEFI_CORE"   "$DEST/uefi/"
+    echo "✓ Saved Syslinux UEFI loader and core"
+    echo "=== All artifacts saved successfully ==="
+    exit 0
 fi
 
-echo "=== All artifacts saved successfully ==="
+echo "❌ ERROR: Could not find syslinux.efi or ldlinux.e64 on this system."
+echo "Install syslinux-efi or provide the files manually."
+exit 1

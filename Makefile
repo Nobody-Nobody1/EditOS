@@ -50,7 +50,7 @@ initramfs: busybox
 image: initramfs
 	@IMAGE=$(IMAGE) \
 	  INITRAMFS=$(INITRAMFS) \
-	  bash $(IMAGE_SCRIPT)
+	  sudo bash $(IMAGE_SCRIPT)
 
 # =========================================================
 # 4. Test initramfs
@@ -66,12 +66,12 @@ testinitramfs: initramfs
 # =========================================================
 
 .PHONY: run-bios
-run-bios: image
+run-bios:
 	@echo "==> Running EditOS in BIOS mode (64-bit kernel)"
 	$(QEMU64) $(QEMU_FLAGS)
 
 .PHONY: run-uefi
-run-uefi: image
+run-uefi:
 	@echo "==> Running EditOS in UEFI mode (64-bit kernel)"
 	$(QEMU64) $(QEMU_FLAGS) \
 	  -bios artifacts/ovmf/OVMF_CODE_4M.fd \
@@ -84,7 +84,7 @@ run-uefi: image
 .PHONY: debug-bios
 debug-bios: image
 	@echo "==> Debugging EditOS in BIOS mode..."
-	$(QEMU32) $(QEMU_FLAGS) -S -s
+	$(QEMU64) $(QEMU_FLAGS) -S -s
 
 .PHONY: debug-uefi
 debug-uefi: image
