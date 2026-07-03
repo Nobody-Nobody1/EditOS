@@ -6,7 +6,7 @@ IMAGE = EditOS.img
 
 BUSYBOX_SCRIPT_64 = ./tools/build-busybox-64.sh
 
-INITRAMFS = initramfs.cpio.gz
+INITRAMFS = artifacts/initramfs.cpio.gz
 IMAGE_SCRIPT = ./tools/build-image-hybrid.sh
 
 UNAME_S := $(shell uname -s)
@@ -24,25 +24,35 @@ endif
 QEMU_FLAGS = -m 512M -drive file=$(IMAGE),format=raw -vga std -display sdl
 
 # =========================================================
+# 0. Kernel build (64-bit)
+# =========================================================
+
+KERNEL_DIR = ./kernel/64-bit/linux-6.6.7-64
+
+.PHONY: kernel
+kernel:
+	@echo "==> Building 64-bit kernel in $(KERNEL_DIR)"
+	@if [ ! -d "$(KERNEL_DIR)" ]; then \
+		echo "❌ ERROR: Kernel directory not found at $(KERNEL_DIR)"; \
+		exit 1; \
+	fi
+	@cd "$(KERNEL_DIR)" && make -j$$(nproc)
+	@echo "✓ Kernel build complete"
+
+# =========================================================
 # 1. BusyBox (64-bit only)
 # =========================================================
 
-# Build BusyBox only if busybox64 is missing
-rootfs/bin/busybox64:
-	@echo "==> BusyBox binary missing, rebuilding..."
-	@bash $(BUSYBOX_SCRIPT_64)
-
-# BusyBox target depends on the binary, so it won't rebuild unless needed
 .PHONY: busybox
-busybox: rootfs/bin/busybox64
-	@echo "==> BusyBox already built."
+busybox:
+	@bash $(BUSYBOX_SCRIPT_64)
 
 # =========================================================
 # 2. Unified Initramfs
 # =========================================================
 
 .PHONY: initramfs
-initramfs: busybox
+initramfs:
 	@INITRAMFS_NAME=$(INITRAMFS) sudo bash ./tools/build-initramfs.sh
 
 # =========================================================
@@ -50,7 +60,7 @@ initramfs: busybox
 # =========================================================
 
 .PHONY: image
-image: initramfs
+image: clean initramfs
 	@IMAGE=$(IMAGE) \
 	  INITRAMFS=$(INITRAMFS) \
 	  sudo bash $(IMAGE_SCRIPT)
@@ -77,24 +87,22 @@ run-bios:
 run-uefi:
 	@echo "==> Running EditOS in UEFI mode (64-bit kernel)"
 	$(QEMU64) $(QEMU_FLAGS) \
-	  -bios artifacts/ovmf/OVMF_CODE_4M.fd \
-	  -drive file=artifacts/ovmf/OVMF_VARS_4M.fd,format=raw,if=pflash
+		-bios artifacts/ovmf/OVMF_CODE_4M.fd \
+		-drive file=artifacts/ovmf/OVMF_VARS_4M.fd,format=raw,if=pflash
 
 # =========================================================
-# 6. Debug modes (manual BIOS / UEFI selection)
+# 6. Debug Initramfs
 # =========================================================
 
-.PHONY: debug-bios
-debug-bios: image
-	@echo "==> Debugging EditOS in BIOS mode..."
-	$(QEMU64) $(QEMU_FLAGS) -S -s
-
-.PHONY: debug-uefi
-debug-uefi: image
-	@echo "==> Debugging EditOS in UEFI mode..."
-	$(QEMU64) $(QEMU_FLAGS) -S -s \
-	  -bios artifacts/ovmf/OVMF_CODE_4M.fd \
-	  -drive file=artifacts/ovmf/OVMF_VARS_4M.fd,format=raw,if=pflash
+.PHONY: debug-initramfs
+debug-initramfs:
+	@echo "Running in: $(shell pwd)"
+	$(QEMU64) \
+	  -m 512M \
+	  -kernel artifacts/kernel/bzImage64 \
+	  -initrd artifacts/initramfs.cpio.gz \
+	  -serial stdio \
+	  -append "console=ttyS0"
 
 # =========================================================
 # 7. Clean
@@ -120,6 +128,7 @@ save:
 
 .PHONY: full
 full:
+	@$(MAKE) -s kernel
 	@$(MAKE) -s save
 	@$(MAKE) -s clean
 	@$(MAKE) -s initramfs

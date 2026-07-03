@@ -4,39 +4,50 @@
 #        EditOS init
 # ============================
 
+# Detect boot mode
+if [ -d /sys/firmware/efi ]; then
+    BOOTMODE="uefi"
+else
+    BOOTMODE="bios"
+fi
+
+echo "EditOS boot mode: $BOOTMODE"
+
+# Mount core kernel filesystems
 mount -t proc proc /proc
 mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev
 
-# /dev is already populated by BusyBox applets
-# Do NOT mount devtmpfs here — it breaks /dev
-# mount -t devtmpfs devtmpfs /dev
-
-# Ensure essential TTY devices exist
+# Essential TTYs
 [ -e /dev/console ] || mknod /dev/console c 5 1
 [ -e /dev/tty ]     || mknod /dev/tty     c 5 0
 [ -e /dev/tty0 ]    || mknod /dev/tty0    c 4 0
+[ -e /dev/ttyS0 ]   || mknod /dev/ttyS0   c 4 64
 
 # Pseudo-terminals
 mkdir -p /dev/pts
 mount -t devpts devpts /dev/pts
 
-# Hotplug handler + populate /dev
-echo /sbin/mdev > /proc/sys/kernel/hotplug
+# Hotplug + mdev
+if [ -w /proc/sys/kernel/hotplug ]; then
+    echo /bin/mdev > /proc/sys/kernel/hotplug
+fi
 mdev -s
 
-# Ensure console still exists after mdev repopulates /dev
-[ -e /dev/console ] || mknod /dev/console c 5 1
+# PATH
+export PATH=/bin:/sbin:/userspace/bin
 
-# Basic directories
-mkdir -p /run
-mkdir -p /var
+# BIOS uses VGA console → tty0
+# UEFI uses framebuffer → console device
+if [ "$BOOTMODE" = "uefi" ]; then
+    CONSOLE="/dev/console"
+else
+    CONSOLE="/dev/tty0"
+fi
 
-export PATH=/userspace/bin:/bin:/sbin
+echo "Using console: $CONSOLE"
 
-echo "=== EditOS init ==="
-echo "EditOS boot complete."
-
-# Main shell loop
 while true; do
+    echo "=== EditOS CLI Mode ==="
     setsid cttyhack /bin/sh
 done

@@ -1,42 +1,27 @@
 #!/bin/sh
 
-# ============================
-#        EditOS init
-# ============================
+echo "init: starting"
 
-# Mount core kernel filesystems
-mount -t proc proc /proc
-mount -t sysfs sysfs /sys
-mount -t devtmpfs devtmpfs /dev
+mount -t proc proc /proc || echo "init: proc mount failed"
+mount -t sysfs sysfs /sys || echo "init: sysfs mount failed"
 
-# Ensure essential TTY devices exist
 [ -e /dev/console ] || mknod /dev/console c 5 1
 [ -e /dev/tty ]     || mknod /dev/tty     c 5 0
 [ -e /dev/tty0 ]    || mknod /dev/tty0    c 4 0
 
-# Pseudo-terminals
+echo "init: before devpts"
 mkdir -p /dev/pts
-mount -t devpts devpts /dev/pts
+mount -t devpts devpts /dev/pts || echo "init: devpts mount failed"
 
-# Hotplug handler + populate /dev
+echo "init: before mdev"
 echo /sbin/mdev > /proc/sys/kernel/hotplug
-mdev -s
+mdev -s || echo "init: mdev -s failed"
 
-# Ensure console still exists after mdev repopulates /dev
-[ -e /dev/console ] || mknod /dev/console c 5 1
+echo "init: before shell loop"
 
-# Basic directories
-mkdir -p /run
-mkdir -p /var
-
-# PATH
 export PATH=/userspace/bin:/bin:/sbin
 
-sleep 1
-echo "=== EditOS init ==="
-echo "EditOS boot complete."
-
-# Main shell loop
 while true; do
-    setsid cttyhack /bin/sh
+    echo "init: starting shell"
+    /bin/busybox64 cttyhack /bin/sh || echo "init: cttyhack failed"
 done

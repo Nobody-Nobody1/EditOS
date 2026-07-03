@@ -2,24 +2,9 @@
 set -e
 
 ROOTFS_DIR="rootfs"
-OUT="${INITRAMFS_NAME:-initramfs.cpio.gz}"
+OUT="artifacts/${INITRAMFS_NAME:-initramfs.cpio.gz}"
 
 cd "$ROOTFS_DIR"
-
-# # Fix BusyBox symlinks: convert absolute host paths to local paths
-# cd bin
-# for f in *; do
-#     if [ -L "$f" ]; then
-#         target=$(readlink "$f")
-#         case "$target" in
-#             /*EditOS/*|/*home/*)
-#                 # Replace absolute host path with local busybox64
-#                 ln -sf busybox64 "$f"
-#                 ;;
-#         esac
-#     fi
-# done
-# cd ..
 
 # Ensure init exists and is executable
 chmod +x init

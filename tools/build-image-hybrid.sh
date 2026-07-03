@@ -9,6 +9,18 @@ fi
 IMAGE="EditOS.img"
 SIZE_MB=128
 
+SYSLINUX_CFG_CONTENT=$(cat <<EOF
+DEFAULT editos
+PROMPT 0
+TIMEOUT 50
+
+LABEL editos
+    KERNEL vmlinuz64
+    INITRD initramfs.cpio.gz
+    APPEND console=tty0
+EOF
+)
+
 echo "=== Building EditOS Hybrid BIOS+UEFI Image ==="
 
 # ------------------------------------------------------------
@@ -59,23 +71,21 @@ syslinux --install "$ESP"
 mkdir -p mnt/esp/syslinux
 cp artifacts/syslinux/*.c32 mnt/esp/syslinux/
 
-# BIOS config
-cat > mnt/esp/syslinux/syslinux.cfg <<EOF
-DEFAULT editos
-PROMPT 0
-TIMEOUT 50
-
-LABEL editos
-    KERNEL /EFI/BOOT/vmlinuz64
-    INITRD /EFI/BOOT/initramfs.cpio.gz
-EOF
+# BIOS config (relative paths!)
+echo "$SYSLINUX_CFG_CONTENT" > mnt/esp/syslinux/syslinux.cfg
 
 # ------------------------------------------------------------
-# 7. Install kernel + initramfs
+# 7. Install kernel + initramfs for BOTH BIOS and UEFI
 # ------------------------------------------------------------
+
+# UEFI location
 mkdir -p mnt/esp/EFI/BOOT
 cp artifacts/kernel/bzImage64 mnt/esp/EFI/BOOT/vmlinuz64
-cp initramfs.cpio.gz mnt/esp/EFI/BOOT/initramfs.cpio.gz
+cp artifacts/initramfs.cpio.gz mnt/esp/EFI/BOOT/initramfs.cpio.gz
+
+# BIOS location (Syslinux BIOS loads from syslinux/)
+cp artifacts/kernel/bzImage64 mnt/esp/syslinux/vmlinuz64
+cp artifacts/initramfs.cpio.gz mnt/esp/syslinux/initramfs.cpio.gz
 
 # ------------------------------------------------------------
 # 8. Copy root filesystem
@@ -91,16 +101,8 @@ cp artifacts/uefi/ldlinux.e64 mnt/esp/EFI/BOOT/
 # UEFI Syslinux needs the same .c32 modules
 cp artifacts/syslinux/*.c32 mnt/esp/EFI/BOOT/
 
-# UEFI Syslinux config (must use RELATIVE paths)
-cat > mnt/esp/EFI/BOOT/syslinux.cfg <<EOF
-DEFAULT editos
-PROMPT 0
-TIMEOUT 50
-
-LABEL editos
-    KERNEL vmlinuz64
-    INITRD initramfs.cpio.gz
-EOF
+# UEFI Syslinux config (relative paths!)
+echo "$SYSLINUX_CFG_CONTENT" > mnt/esp/EFI/BOOT/syslinux.cfg
 
 # Copy ldlinux.sys for UEFI (but KEEP the BIOS copy in ESP root)
 cp mnt/esp/ldlinux.sys mnt/esp/EFI/BOOT/
