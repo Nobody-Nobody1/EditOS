@@ -9,13 +9,13 @@ Priority overview
 | 05  | Boot / Startup          | Add a “boot profiler” to measure boot time                                         |
 | 06  | Boot / Startup          | Add a graphical Syslinux splash screen                                             |
 | 07  | Build system & tooling  | Add ``make ``iso`` to generate a hybrid BIOS+UEFI ISO                              |
-| 08  |  Build system & tooling | Add ``make ``qemu-gui`` and ``make ``qemu-headless`` modes                        |
+| 08  |  Build system & tooling | Add ``make ``qemu-gui`` and ``make ``qemu-headless`` modes                         |
 | 09  | Build system & tooling  | Add GitHub Actions (kernel, initramfs, image, releases)                            |
-| 10  | Build system & tooling  | Add a ``docs/`` folder explaining the OS architecture                               |
-| 11  | Build system & tooling  | Add a “first‑time setup” script for contributors / future you                       |
-| 12  | Initramfs & userspace   | Add a tiny shell environment with custom commands                                   |
-| 13  | Initramfs & userspace   | Add a “live debug console” with logs and kernel messages                            |
-| 14  | Initramfs & userspace   | Add a hardware info tool (CPU, RAM, PCI, USB)                                       |
-| 15  | Initramfs & userspace   | Add a filesystem browser inside initramfs                                           |
-| 16  | Initramfs & userspace   | Add a GUI (tiny framebuffer window manager)                                         |
-| 17  | Initramfs & userspace   | Add a custom programming language (Python replacement with low‑level access like C) |
+| 10  | Build system & tooling  | Add a ``docs/`` folder explaining the OS architecture                              |
+| 11  | Build system & tooling  | Add a “first‑time setup” script for contributors / future you                      |
+| 12  | Initramfs & userspace   | Add a tiny shell environment with custom commands                                  |
+| 13  | Initramfs & userspace   | Add a “live debug console” with logs and kernel messages                           |
+| 14  | Initramfs & userspace   | Add a hardware info tool (CPU, RAM, PCI, USB)                                      |
+| 15  | Initramfs & userspace   | Add a filesystem browser inside initramfs                                          |
+| 16  | Initramfs & userspace   | Add a GUI (tiny framebuffer window manager)                                        |
+| 17  | Initramfs & userspace   | Add a custom programming language (Python replacement with low‑level access like C)|
