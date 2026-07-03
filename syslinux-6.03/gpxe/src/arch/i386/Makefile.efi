@@ -1,10 +1,3 @@
-# -*- makefile -*- : Force emacs to use Makefile mode
-
-# Specify EFI image builder
-#
-ELF2EFI		= $(ELF2EFI32)
-
-# Include generic EFI Makefile
-#
-MAKEDEPS	+= arch/x86/Makefile.efi
-include arch/x86/Makefile.efi
+version https://git-lfs.github.com/spec/v1
+oid sha256:919abedb58ff7c09121d5cab640096d2bc9b685e3bd59b41bd2d9025c8cf4459
+size 207
