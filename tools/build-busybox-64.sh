@@ -21,28 +21,42 @@ mkdir -p "../${ROOTFS}/bin"
 cp busybox "../${ROOTFS}/bin/busybox64"
 chmod +x "../${ROOTFS}/bin/busybox64"
 
-echo "==> Creating BusyBox symlinks (relative only)..."
+echo "==> Creating BusyBox symlinks inside bin/busybox..."
 cd "../${ROOTFS}/bin"
 
-# Remove any existing applet symlinks
-find . -maxdepth 1 -type l -delete
+mkdir -p busybox
+cd busybox
 
-# Install applets with relative symlinks
-./busybox64 --install -s .
+# Hardcoded minimal applet list
+APPLETS="
+sh
+ls
+cat
+echo
+mkdir
+mknod
+sleep
+uname
+true
+false
+mount
+umount
+mountpoint
+mdev
+ps
+kill
+pidof
+cttyhack
+setsid
+"
 
-# Force every applet symlink to be relative and correct
-for applet in *; do
-    # Skip the BusyBox binary itself
-    if [ "$applet" = "busybox64" ]; then
-        continue
-    fi
-
-    # If it's a symlink, rewrite it to be relative
-    if [ -L "$applet" ]; then
-        rm "$applet"
-        ln -s busybox64 "$applet"
-    fi
+# Create symlinks
+for applet in $APPLETS; do
+    ln -sf ../busybox64 "$applet"
 done
 
-cd -
+echo "==> Creating /bin/sh..."
+cd ..
+ln -sf busybox64 sh
+
 echo "==> BusyBox build complete!"

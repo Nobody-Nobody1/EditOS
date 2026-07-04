@@ -1,27 +1,53 @@
-#!/bin/sh
+#!/bin/busybox/sh
 
-echo "init: starting"
+# ============================
+#        EditOS init
+# ============================
 
-mount -t proc proc /proc || echo "init: proc mount failed"
-mount -t sysfs sysfs /sys || echo "init: sysfs mount failed"
+# Detect boot mode
+if [ -d /sys/firmware/efi ]; then
+    BOOTMODE="uefi"
+else
+    BOOTMODE="bios"
+fi
 
+echo "EditOS boot mode: $BOOTMODE"
+
+# Mount core kernel filesystems
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev
+
+# Essential TTYs
 [ -e /dev/console ] || mknod /dev/console c 5 1
 [ -e /dev/tty ]     || mknod /dev/tty     c 5 0
 [ -e /dev/tty0 ]    || mknod /dev/tty0    c 4 0
+[ -e /dev/ttyS0 ]   || mknod /dev/ttyS0   c 4 64
 
-echo "init: before devpts"
+# Pseudo-terminals
 mkdir -p /dev/pts
-mount -t devpts devpts /dev/pts || echo "init: devpts mount failed"
+mount -t devpts devpts /dev/pts
 
-echo "init: before mdev"
-echo /sbin/mdev > /proc/sys/kernel/hotplug
-mdev -s || echo "init: mdev -s failed"
+# Hotplug + mdev
+if [ -w /proc/sys/kernel/hotplug ]; then
+    echo /bin/mdev > /proc/sys/kernel/hotplug
+fi
+mdev -s
 
-echo "init: before shell loop"
+# PATH
+PATH=/bin:/userspace/bin/custom
 
-export PATH=/userspace/bin:/bin:/sbin
+# BIOS uses VGA console → tty0
+# UEFI uses framebuffer → console device
+if [ "$BOOTMODE" = "uefi" ]; then
+    CONSOLE="/dev/console"
+else
+    CONSOLE="/dev/tty0"
+fi
+
+echo "Using console: $CONSOLE"
 
 while true; do
-    echo "init: starting shell"
-    /bin/busybox64 cttyhack /bin/sh || echo "init: cttyhack failed"
+    echo "=== EditOS CLI Mode ==="
+    setsid cttyhack /bin/sh
 done

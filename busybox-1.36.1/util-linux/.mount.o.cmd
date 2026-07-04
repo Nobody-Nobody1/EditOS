@@ -1,4 +1,4 @@
-cmd_util-linux/mount.o := gcc -Wp,-MD,util-linux/.mount.o.d  -std=gnu99 -Iinclude -Ilibbb  -include include/autoconf.h -D_GNU_SOURCE -DNDEBUG -D_LARGEFILE_SOURCE -D_LARGEFILE64_SOURCE -D_FILE_OFFSET_BITS=64 -DBB_VER='"1.36.1"' -malign-data=abi -Wall -Wshadow -Wwrite-strings -Wundef -Wstrict-prototypes -Wunused -Wunused-parameter -Wunused-function -Wunused-value -Wmissing-prototypes -Wmissing-declarations -Wno-format-security -Wdeclaration-after-statement -Wold-style-definition -finline-limit=0 -fno-builtin-strlen -fomit-frame-pointer -ffunction-sections -fdata-sections -fno-guess-branch-probability -funsigned-char -static-libgcc -falign-functions=1 -falign-jumps=1 -falign-labels=1 -falign-loops=1 -fno-unwind-tables -fno-asynchronous-unwind-tables -fno-builtin-printf -Oz    -DKBUILD_BASENAME='"mount"'  -DKBUILD_MODNAME='"mount"' -c -o util-linux/mount.o util-linux/mount.c
+cmd_util-linux/mount.o := gcc -Wp,-MD,util-linux/.mount.o.d  -std=gnu99 -Iinclude -Ilibbb  -include include/autoconf.h -D_GNU_SOURCE -DNDEBUG  -DBB_VER='"1.36.1"' -malign-data=abi -Wall -Wshadow -Wwrite-strings -Wundef -Wstrict-prototypes -Wunused -Wunused-parameter -Wunused-function -Wunused-value -Wmissing-prototypes -Wmissing-declarations -Wno-format-security -Wdeclaration-after-statement -Wold-style-definition -finline-limit=0 -fno-builtin-strlen -fomit-frame-pointer -ffunction-sections -fdata-sections -fno-guess-branch-probability -funsigned-char -falign-functions=1 -falign-jumps=1 -falign-labels=1 -falign-loops=1 -fno-unwind-tables -fno-asynchronous-unwind-tables -fno-builtin-printf -Oz    -DKBUILD_BASENAME='"mount"'  -DKBUILD_MODNAME='"mount"' -c -o util-linux/mount.o util-linux/mount.c
 
 deps_util-linux/mount.o := \
   util-linux/mount.c \
@@ -32,14 +32,6 @@ deps_util-linux/mount.o := \
   /usr/include/x86_64-linux-gnu/gnu/stubs-64.h \
   /usr/include/paths.h \
   /usr/include/x86_64-linux-gnu/bits/types/FILE.h \
-  /usr/include/syslog.h \
-  /usr/include/x86_64-linux-gnu/sys/syslog.h \
-  /usr/lib/gcc/x86_64-linux-gnu/15/include/stdarg.h \
-  /usr/include/x86_64-linux-gnu/bits/syslog-path.h \
-  /usr/include/x86_64-linux-gnu/bits/syslog.h \
-  /usr/include/x86_64-linux-gnu/bits/syslog-decl.h \
-  /usr/include/x86_64-linux-gnu/bits/floatn.h \
-  /usr/include/x86_64-linux-gnu/bits/floatn-common.h \
   /usr/include/x86_64-linux-gnu/sys/mount.h \
   /usr/include/fcntl.h \
   /usr/include/x86_64-linux-gnu/bits/types.h \
@@ -263,6 +255,7 @@ deps_util-linux/mount.o := \
   /usr/include/x86_64-linux-gnu/bits/sigthread.h \
   /usr/include/x86_64-linux-gnu/bits/signal_ext.h \
   /usr/include/stdio.h \
+  /usr/lib/gcc/x86_64-linux-gnu/15/include/stdarg.h \
   /usr/include/x86_64-linux-gnu/bits/types/__fpos_t.h \
   /usr/include/x86_64-linux-gnu/bits/types/__mbstate_t.h \
   /usr/include/x86_64-linux-gnu/bits/types/__fpos64_t.h \
@@ -270,6 +263,8 @@ deps_util-linux/mount.o := \
   /usr/include/x86_64-linux-gnu/bits/types/struct_FILE.h \
   /usr/include/x86_64-linux-gnu/bits/types/cookie_io_functions_t.h \
   /usr/include/x86_64-linux-gnu/bits/stdio_lim.h \
+  /usr/include/x86_64-linux-gnu/bits/floatn.h \
+  /usr/include/x86_64-linux-gnu/bits/floatn-common.h \
   /usr/include/x86_64-linux-gnu/bits/stdio2-decl.h \
   /usr/include/x86_64-linux-gnu/bits/stdio2.h \
   /usr/include/stdlib.h \
@@ -334,16 +329,9 @@ deps_util-linux/mount.o := \
   /usr/include/grp.h \
   /usr/include/x86_64-linux-gnu/sys/statfs.h \
   /usr/include/x86_64-linux-gnu/bits/statfs.h \
-  /usr/include/utmp.h \
-  /usr/include/x86_64-linux-gnu/bits/utmp.h \
-  /usr/include/utmpx.h \
-  /usr/include/x86_64-linux-gnu/bits/utmpx.h \
   /usr/include/arpa/inet.h \
   /usr/include/x86_64-linux-gnu/bits/inet-fortified.h \
   /usr/include/x86_64-linux-gnu/bits/inet-fortified-decl.h \
-  include/pwd_.h \
-  include/grp_.h \
-  include/shadow_.h \
   include/xatonum.h \
   include/common_bufsiz.h \
   include/volume_id.h \

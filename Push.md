@@ -1,2 +1,2 @@
-- Use git push origin main --force
+- git push origin main --force
 - git push origin main --set-upstream --force

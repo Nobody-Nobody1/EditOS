@@ -1,5 +1,5 @@
 # =========================================================
-# EditOS Hybrid BIOS+UEFI Makefile
+# EditOS UEFI-only Makefile
 # =========================================================
 
 IMAGE = EditOS.img
@@ -7,12 +7,12 @@ IMAGE = EditOS.img
 BUSYBOX_SCRIPT_64 = ./tools/build-busybox-64.sh
 
 INITRAMFS = artifacts/initramfs.cpio.gz
-IMAGE_SCRIPT = ./tools/build-image-hybrid.sh
+IMAGE_SCRIPT = ./tools/build-image.sh
 
 UNAME_S := $(shell uname -s)
 
 # ---------------------------------------------------------
-# QEMU binaries (BIOS + UEFI)
+# QEMU binary
 # ---------------------------------------------------------
 ifeq ($(UNAME_S),Linux)
 	QEMU64 = qemu-system-x86_64
@@ -20,7 +20,7 @@ else
 	QEMU64 = qemu-system-x86_64.exe
 endif
 
-# Shared QEMU flags
+# Shared QEMU flags (UEFI image)
 QEMU_FLAGS = -m 512M -drive file=$(IMAGE),format=raw -vga std -display sdl
 
 # =========================================================
@@ -56,17 +56,21 @@ initramfs:
 	@INITRAMFS_NAME=$(INITRAMFS) sudo bash ./tools/build-initramfs.sh
 
 # =========================================================
-# 3. Hybrid BIOS+UEFI Image
+# 3. UEFI-only Image
 # =========================================================
 
 .PHONY: image
 image: clean initramfs
 	@IMAGE=$(IMAGE) \
-	  INITRAMFS=$(INITRAMFS) \
-	  sudo bash $(IMAGE_SCRIPT)
+		INITRAMFS=$(INITRAMFS) \
+		sudo bash $(IMAGE_SCRIPT)
+		@sudo chown $(USER):$(USER) $(IMAGE)
+		@sudo chmod 644 $(IMAGE)
+		bash ./tools/diagnostic.sh
+
 
 # =========================================================
-# 4. Test initramfs
+# 4. Test initramfs (direct kernel+initrd)
 # =========================================================
 
 .PHONY: testinitramfs
@@ -75,31 +79,31 @@ testinitramfs: initramfs
 	@INITRAMFS_NAME=$(INITRAMFS) bash ./tools/test-initramfs.sh
 
 # =========================================================
-# 5. Run EditOS (manual BIOS / UEFI selection)
+# 5. Run EditOS (UEFI mode)
+# =========================================================
+
+.PHONY: run-uefi
+run-uefi:
+	@./tools/run.sh uefi
+
+# =========================================================
+# 5b. Run EditOS (BIOS mode)
 # =========================================================
 
 .PHONY: run-bios
 run-bios:
-	@echo "==> Running EditOS in BIOS mode (64-bit kernel)"
-	$(QEMU64) $(QEMU_FLAGS)
-
-.PHONY: run-uefi
-run-uefi:
-	@echo "==> Running EditOS in UEFI mode (64-bit kernel)"
-	$(QEMU64) $(QEMU_FLAGS) \
-		-bios artifacts/ovmf/OVMF_CODE_4M.fd \
-		-drive file=artifacts/ovmf/OVMF_VARS_4M.fd,format=raw,if=pflash
+	@./tools/run.sh bios
 
 # =========================================================
 # 6. Debug Initramfs
 # =========================================================
 
-.PHONY: debug-initramfs
-debug-initramfs:
+.PHONY: debug
+debug:
 	@echo "Running in: $(shell pwd)"
 	$(QEMU64) \
 	  -m 512M \
-	  -kernel artifacts/kernel/bzImage64 \
+	  -kernel artifacts/kernel/bzImage \
 	  -initrd artifacts/initramfs.cpio.gz \
 	  -serial stdio \
 	  -append "console=ttyS0"
@@ -134,3 +138,4 @@ full:
 	@$(MAKE) -s initramfs
 	@$(MAKE) -s testinitramfs
 	@$(MAKE) -s image
+	@$(MAKE) -s run-uefi

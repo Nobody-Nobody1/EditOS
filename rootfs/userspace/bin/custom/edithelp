@@ -1,0 +1,21 @@
+#!/bin/sh
+
+echo "=== EditOS Custom Commands ==="
+echo
+
+for cmd in /userspace/bin/custom/*; do
+    name="$cmd"
+    case "$name" in
+        */*) name="${name##*/}" ;;
+    esac
+
+    # Skip this script itself
+    case "$name" in
+        edithelp) continue ;;
+    esac
+
+    echo "  $name"
+done
+
+echo
+echo "There are common Busybox utilites implemented as well."

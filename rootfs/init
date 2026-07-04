@@ -1,53 +1,35 @@
 #!/bin/sh
 
-# ============================
-#        EditOS init
-# ============================
-
-# Detect boot mode
-if [ -d /sys/firmware/efi ]; then
-    BOOTMODE="uefi"
-else
-    BOOTMODE="bios"
-fi
-
-echo "EditOS boot mode: $BOOTMODE"
-
-# Mount core kernel filesystems
+# ---------------------------------------------------------
+# 1. Set up PATH (correct BusyBox + custom command layout)
+# ---------------------------------------------------------
+export PATH="/userspace/bin/custom:/bin/busybox:/sbin"
+# ---------------------------------------------------------
+# 2. Mount essential filesystems
+# ---------------------------------------------------------
 mount -t proc proc /proc
 mount -t sysfs sysfs /sys
 mount -t devtmpfs devtmpfs /dev
-
-# Essential TTYs
-[ -e /dev/console ] || mknod /dev/console c 5 1
-[ -e /dev/tty ]     || mknod /dev/tty     c 5 0
-[ -e /dev/tty0 ]    || mknod /dev/tty0    c 4 0
-[ -e /dev/ttyS0 ]   || mknod /dev/ttyS0   c 4 64
-
-# Pseudo-terminals
-mkdir -p /dev/pts
-mount -t devpts devpts /dev/pts
-
-# Hotplug + mdev
-if [ -w /proc/sys/kernel/hotplug ]; then
-    echo /bin/mdev > /proc/sys/kernel/hotplug
-fi
+# ---------------------------------------------------------
+# 3. Create basic runtime directories
+# ---------------------------------------------------------
+mkdir -p /tmp
+mkdir -p /var
+mkdir -p /var/log
+mkdir -p /run
+# ---------------------------------------------------------
+# 4. Initialize mdev (BusyBox device manager)
+# ---------------------------------------------------------
 mdev -s
-
-# PATH
-export PATH=/bin:/sbin:/userspace/bin
-
-# BIOS uses VGA console → tty0
-# UEFI uses framebuffer → console device
-if [ "$BOOTMODE" = "uefi" ]; then
-    CONSOLE="/dev/console"
-else
-    CONSOLE="/dev/tty0"
-fi
-
-echo "Using console: $CONSOLE"
-
+# ---------------------------------------------------------
+# 5. Drop into interactive shell
+# ---------------------------------------------------------
 while true; do
-    echo "=== EditOS CLI Mode ==="
-    setsid cttyhack /bin/sh
+    echo ""
+    echo "======================================="
+    echo "        Welcome to EditOS Shell"
+    echo "======================================="
+    echo ""
+
+    /bin/sh
 done

@@ -1,9 +1,0 @@
-#!/bin/sh
-
-echo ""
-echo "=== About EditOS ==="
-echo "Version: V1"
-echo "Build: $(date)"
-echo "Author: Nobody_Nobody1"
-echo "Description: A tiny 32-bit Linux-based OS built with Syslinux, Busybox and 6.6.7 of the Linux Kernel."
-echo ""

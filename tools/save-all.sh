@@ -1,68 +1,44 @@
-#!/bin/bash
-set -e
+#!/usr/bin/env bash
+set -euo pipefail
 
-echo "=== EditOS Artifact Saver (Syslinux-only, WSL-corrected) ==="
+echo "=== EditOS Artifact Saver (Python-driven) ==="
 
-DEST="./artifacts"
-mkdir -p "$DEST/kernel" "$DEST/syslinux" "$DEST/uefi"
+python3 ./tools/save-all.py
 
-# ------------------------------------------------------------
-# 1. Kernel artifacts
-# ------------------------------------------------------------
-KERNEL="./kernel/64-bit/linux-6.6.7-64"
+echo "=== Checking for system-installed OVMF ==="
 
-if [ ! -d "$KERNEL" ]; then
-    echo "Error: 64-bit kernel source not found at $KERNEL"
-    exit 1
-fi
+# Ensure artifacts/edk2 directory exists
+mkdir -p artifacts/edk2
 
-echo "[1] Saving kernel artifacts..."
+# Known OVMF locations across major distros
+declare -a OVMF_PATHS=(
+    "/usr/share/OVMF/OVMF_CODE.fd"
+    "/usr/share/OVMF/OVMF_CODE_4M.fd"
+    "/usr/share/edk2-ovmf/x64/OVMF_CODE.fd"
+    "/usr/share/edk2-ovmf/x64/OVMF_CODE_4M.fd"
+    "/usr/share/edk2/ovmf/OVMF_CODE.fd"
+    "/usr/share/edk2/ovmf/OVMF_CODE_4M.fd"
+)
 
-cp "$KERNEL/.config"               "$DEST/kernel/kernel-config.txt"
-cp "$KERNEL/arch/x86/boot/bzImage" "$DEST/kernel/bzImage64"
-cp "$KERNEL/vmlinux"               "$DEST/kernel/vmlinux64"
-cp "$KERNEL/System.map"            "$DEST/kernel/System.map64"
-
-echo "✓ Kernel artifacts saved."
-
-# ------------------------------------------------------------
-# 2. Syslinux BIOS modules (portable search)
-# ------------------------------------------------------------
-echo "[2] Searching for Syslinux BIOS modules inside syslinux-6.03..."
-
-SYSLINUX_SRC="./syslinux-6.03"
-
-# Required BIOS modules
-BIOS_MODULES=("menu.c32" "libcom32.c32" "libutil.c32")
-
-for mod in "${BIOS_MODULES[@]}"; do
-    MOD_PATH=$(find "$SYSLINUX_SRC" -type f -name "$mod" 2>/dev/null | head -n 1)
-    if [ -n "$MOD_PATH" ]; then
-        cp "$MOD_PATH" "$DEST/syslinux/"
-        echo "✓ Found and saved BIOS module: $mod"
-    else
-        echo "❌ ERROR: Could not find BIOS module: $mod in $SYSLINUX_SRC"
-        exit 1
+FOUND_OVMF=""
+for path in "${OVMF_PATHS[@]}"; do
+    if [ -f "$path" ]; then
+        FOUND_OVMF="$path"
+        break
     fi
 done
 
-# ------------------------------------------------------------
-# 3. Syslinux UEFI loader + core (portable search)
-# ------------------------------------------------------------
-echo "[3] Searching for Syslinux UEFI loader and core inside syslinux-6.03..."
-
-UEFI_LOADER=$(find "$SYSLINUX_SRC" -type f -name "syslinux.efi" 2>/dev/null | head -n 1)
-UEFI_CORE=$(find "$SYSLINUX_SRC" -type f -name "ldlinux.e64" 2>/dev/null | head -n 1)
-
-if [ -n "$UEFI_LOADER" ] && [ -n "$UEFI_CORE" ]; then
-    cp "$UEFI_LOADER" "$DEST/uefi/BOOTX64.EFI"
-    cp "$UEFI_CORE"   "$DEST/uefi/"
-    echo "✓ Found and saved Syslinux UEFI loader and core"
-    echo "=== All artifacts saved successfully ==="
-    exit 0
+if [ -n "$FOUND_OVMF" ]; then
+    echo "==> Found OVMF at: $FOUND_OVMF"
+    echo "==> Copying OVMF_CODE.fd into artifacts/edk2/"
+    cp "$FOUND_OVMF" artifacts/edk2/OVMF_CODE.fd
 else
-    echo "❌ ERROR: Missing UEFI loader or core:"
-    echo "    syslinux.efi found: $UEFI_LOADER"
-    echo "    ldlinux.e64 found:  $UEFI_CORE"
-    exit 1
+    echo "WARNING: No system OVMF installation found."
+    echo "Using existing artifacts/edk2/OVMF_CODE.fd (if present)."
 fi
+
+echo "==> Regenerating OVMF_VARS.fd"
+rm -f artifacts/edk2/OVMF_VARS.fd
+dd if=/dev/zero of=artifacts/edk2/OVMF_VARS.fd bs=1M count=4
+
+echo "=== All artifacts saved successfully ==="
