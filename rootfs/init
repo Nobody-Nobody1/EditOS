@@ -44,7 +44,7 @@ case "$CMDLINE" in
         ;;
     *mode=gui*)
         echo "=== EditOS GUI Mode ==="
-        exec setsid $BB cttyhack $BB sh   # placeholder
+        /userspace/bin/framebuffer
         ;;
     *)
         echo "=== EditOS INITRAMFS-Only Mode ==="

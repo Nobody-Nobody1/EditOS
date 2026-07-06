@@ -1,16 +1,16 @@
 #!/bin/bash
 
-# === EditOS Auto-Compile Script ===
-# Scans Script-Workspace/source/*.c
-# Reads FOLDER=... metadata
-# Compiles into Script-Workspace/build/
-# Copies into rootfs/<FOLDER>
+# === EditOS Safe Auto-Compile Script ===
+# Compiles C files in Script-Workspace/source/
+# Places binaries in Script-Workspace/build/
+# Copies binaries into rootfs/<FOLDER> (must already exist)
+# No folder creation, no folder deletion.
 
 SRC_DIR="source"
 BUILD_DIR="build"
 ROOTFS_DIR="../rootfs"
 
-echo "=== EditOS Build System ==="
+echo "=== EditOS Build System (Safe Mode) ==="
 echo "Scanning C files in $SRC_DIR..."
 
 mkdir -p "$BUILD_DIR"
@@ -21,7 +21,7 @@ for cfile in "$SRC_DIR"/*.c; do
     echo ""
     echo "Processing: $cfile"
 
-    # Extract FOLDER=... from the first few lines
+    # Extract FOLDER=... metadata
     folder=$(grep -m1 "^// FOLDER=" "$cfile" | sed 's|// FOLDER=||')
 
     if [ -z "$folder" ]; then
@@ -29,7 +29,7 @@ for cfile in "$SRC_DIR"/*.c; do
         continue
     fi
 
-    # Output binary name (same as file name without .c)
+    # Binary name = filename without .c
     binname=$(basename "$cfile" .c)
     outbin="$BUILD_DIR/$binname"
 
@@ -41,15 +41,21 @@ for cfile in "$SRC_DIR"/*.c; do
         continue
     fi
 
-    # Copy into rootfs
-    target="$ROOTFS_DIR/$folder"
-    echo "  → Installing into rootfs: $target"
+    # Target path inside rootfs
+    target="$ROOTFS_DIR/$folder/$binname"
 
-    mkdir -p "$(dirname "$target")"
+    # Check folder exists (no auto-create)
+    if [ ! -d "$ROOTFS_DIR/$folder" ]; then
+        echo "  ❌ ERROR: Folder '$ROOTFS_DIR/$folder' does not exist."
+        echo "     Create it manually to install this binary."
+        continue
+    fi
+
+    echo "  → Installing into: $target"
     cp "$outbin" "$target"
 
-    echo "  ✔ Done."
+    echo "  ✔ Installed."
 done
 
 echo ""
-echo "=== Build Complete ==="
+echo "=== Build Complete (Safe Mode) ==="
