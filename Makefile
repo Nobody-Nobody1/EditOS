@@ -66,7 +66,6 @@ image: clean initramfs
 		sudo bash $(IMAGE_SCRIPT)
 		@sudo chown $(USER):$(USER) $(IMAGE)
 		@sudo chmod 644 $(IMAGE)
-		bash ./tools/diagnostic.sh
 
 
 # =========================================================
@@ -138,4 +137,5 @@ full:
 	@$(MAKE) -s initramfs
 	@$(MAKE) -s testinitramfs
 	@$(MAKE) -s image
-	@$(MAKE) -s run-uefi
+	@$(MAKE) -s run-bios
+# uefi will be added later

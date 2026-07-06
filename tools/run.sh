@@ -46,39 +46,17 @@ run_bios() {
         -boot order=c
 }
 
-run_uefi_virtio() {
-    echo "==> Trying UEFI boot using VirtIO Block..."
-    $QEMU \
-        -drive if=pflash,format=raw,readonly=on,file="$OVMF_CODE" \
-        -drive if=pflash,format=raw,file="$OVMF_VARS" \
-        -m 512M \
-        -drive file="$IMAGE",format=raw,if=none,id=disk \
-        -device virtio-blk-pci,drive=disk \
-        -vga std \
-        -display sdl \
-        -boot order=d
-}
-
-run_uefi_ahci() {
-    echo "==> Falling back to UEFI boot using AHCI SATA..."
-    $QEMU \
-        -m 512M \
-        -drive if=pflash,format=raw,readonly=on,file="$OVMF_CODE" \
-        -drive if=pflash,format=raw,file="$OVMF_VARS" \
-        -drive file="$IMAGE",format=raw,if=none,id=hd \
-        -device ahci,id=ahci \
-        -device ide-hd,drive=hd,bus=ahci.0 \
-        -vga std \
-        -display sdl \
-        -boot order=d
-}
-
 run_uefi() {
-    # Try VirtIO first
-    run_uefi_virtio || {
-        echo "==> VirtIO boot failed — switching to AHCI SATA."
-        run_uefi_ahci
-    }
+    $QEMU \
+        -drive if=pflash,format=raw,readonly=on,file="$OVMF_CODE" \
+        -drive if=pflash,format=raw,file="$OVMF_VARS" \
+        -m 512M \
+        -device nvme,serial=deadbeef \
+        -drive file="$IMAGE",format=raw,if=none,id=nvme \
+        -device nvme-ns,drive=nvme \
+        -vga std \
+        -display sdl \
+        -boot order=d
 }
 
 case "${1:-}" in
