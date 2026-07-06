@@ -1,35 +1,53 @@
 #!/bin/sh
 
-# ---------------------------------------------------------
-# 1. Set up PATH (correct BusyBox + custom command layout)
-# ---------------------------------------------------------
-export PATH="/userspace/bin/custom:/bin/busybox:/sbin"
-# ---------------------------------------------------------
-# 2. Mount essential filesystems
-# ---------------------------------------------------------
-mount -t proc proc /proc
-mount -t sysfs sysfs /sys
-mount -t devtmpfs devtmpfs /dev
-# ---------------------------------------------------------
-# 3. Create basic runtime directories
-# ---------------------------------------------------------
-mkdir -p /tmp
-mkdir -p /var
-mkdir -p /var/log
-mkdir -p /run
-# ---------------------------------------------------------
-# 4. Initialize mdev (BusyBox device manager)
-# ---------------------------------------------------------
-mdev -s
-# ---------------------------------------------------------
-# 5. Drop into interactive shell
-# ---------------------------------------------------------
-while true; do
-    echo ""
-    echo "======================================="
-    echo "        Welcome to EditOS Shell"
-    echo "======================================="
-    echo ""
+# ============================
+#        EditOS init
+# ============================
 
-    /bin/sh
-done
+BB="/bin/busybox64"
+# PATH for BusyBox applets + your custom commands
+export PATH=/bin:/bin/busybox:/sbin:/userspace/bin/custom
+
+panic_shell() {
+    echo "Init failed — dropping to emergency shell"
+    exec setsid $BB cttyhack $BB sh
+}
+
+# Mount core kernel filesystems
+$BB mount -t proc proc /proc || panic_shell
+$BB mount -t sysfs sysfs /sys || panic_shell
+$BB mount -t devtmpfs devtmpfs /dev || panic_shell
+
+# Ensure essential TTY devices exist
+[ -e /dev/console ] || $BB mknod /dev/console c 5 1
+[ -e /dev/tty ]     || $BB mknod /dev/tty     c 5 0
+[ -e /dev/tty0 ]    || $BB mknod /dev/tty0    c 4 0
+
+# Pseudo-terminals
+$BB mkdir -p /dev/pts
+$BB mount -t devpts devpts /dev/pts || panic_shell
+
+# Hotplug handler + populate /dev
+$BB mdev -s
+
+# Ensure console still exists after mdev repopulates /dev
+[ -e /dev/console ] || $BB mknod /dev/console c 5 1
+
+CMDLINE="$(cat /proc/cmdline)"
+
+case "$CMDLINE" in
+    *mode=cli*)
+        echo "=== EditOS CLI Mode ==="
+        while true; do
+            setsid $BB cttyhack $BB sh
+        done
+        ;;
+    *mode=gui*)
+        echo "=== EditOS GUI Mode ==="
+        exec setsid $BB cttyhack $BB sh   # placeholder
+        ;;
+    *)
+        echo "=== EditOS INITRAMFS-Only Mode ==="
+        exec setsid $BB cttyhack $BB sh
+        ;;
+esac

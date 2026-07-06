@@ -1,1 +1,1 @@
-#define CONFIG_UNAME_OSNAME "n"
+#define CONFIG_UNAME_OSNAME "GNU/Linux"

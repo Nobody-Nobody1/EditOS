@@ -1,53 +1,79 @@
-#!/usr/bin/env bash
-set -euo pipefail
+#!/bin/bash
+set -e
 
-IMG="EditOS.img"
-SIZE_MB=128
-MNT="/mnt/editos"
+IMAGE="${IMAGE:-EditOS.img}"
+INITRAMFS="initramfs.cpio.gz"
+KERNEL="artifacts/kernel/bzImage"
 
-# Paths to your kernel + initramfs
-KERNEL_BZIMAGE="artifacts/kernel/bzImage"
-INITRAMFS="artifacts/initramfs.cpio.gz"
-GRUB_CFG="artifacts/grub/grub.cfg"
+echo "==> Building BIOS-bootable EditOS disk image"
 
-echo "==> Creating empty disk image..."
-dd if=/dev/zero of="$IMG" bs=1M count="$SIZE_MB"
+# 1. Create disk image
+dd if=/dev/zero of="$IMAGE" bs=1M count=64
 
-echo "==> Partitioning (MBR + single Linux partition)..."
-parted "$IMG" --script mklabel msdos
-parted "$IMG" --script mkpart primary ext2 1MiB 100%
+# 2. Write system-provided Syslinux MBR
+echo "[2] Writing Syslinux MBR..."
+sudo dd if=/usr/lib/syslinux/mbr/mbr.bin of="$IMAGE" conv=notrunc
 
-echo "==> Attaching loop device..."
-LOOP=$(sudo losetup -Pf --show "$IMG")
-sleep 1
-sudo partprobe "$LOOP"
-sleep 1
+# 3. Partition table
+parted "$IMAGE" --script mklabel msdos
+parted "$IMAGE" --script mkpart primary ext2 1MiB 100%
+parted "$IMAGE" --script set 1 boot on
 
-echo "==> Formatting root partition as ext2..."
-sudo mkfs.ext2 "${LOOP}p1"
+# 4. Attach loop + mapper partitions
+LOOP=$(sudo losetup --find --show "$IMAGE")
+sudo kpartx -av "$LOOP"
+PART="/dev/mapper/$(basename "$LOOP")p1"
 
-echo "==> Mounting root partition..."
-sudo mkdir -p "$MNT"
-sudo mount "${LOOP}p1" "$MNT"
+# 5. Format ext2
+sudo mkfs.ext2 "$PART"
 
-echo "==> Creating directory layout..."
-sudo mkdir -p "$MNT/boot"
+# 6. Mount
+mkdir -p mnt
+sudo mount "$PART" mnt
 
-echo "==> Copying kernel and initramfs..."
-sudo cp "$KERNEL_BZIMAGE" "$MNT/boot/vmlinux"
-sudo cp "$INITRAMFS" "$MNT/boot/initramfs.cpio.gz"
+# 7. Rootfs
+sudo cp -a rootfs/* mnt/
 
-echo "==> Installing BIOS GRUB..."
-sudo grub-install \
-  --target=i386-pc \
-  --boot-directory="$MNT/boot" \
-  "$LOOP"
+# 8. Kernel + initramfs
+sudo mkdir -p mnt/boot
+sudo cp "$KERNEL" mnt/boot/bzImage
+sudo cp "$INITRAMFS" mnt/boot/"$INITRAMFS"
 
-echo "==> Installing GRUB config..."
-sudo cp "$GRUB_CFG" "$MNT/boot/grub/grub.cfg"
+# 9. Dynamic Syslinux install
+echo "[9] Installing Syslinux dynamically..."
 
-echo "==> Cleaning up..."
-sudo umount "$MNT"
+sudo mkdir -p mnt/boot/syslinux
+
+# Copy matching modules from system installation
+sudo cp /usr/lib/syslinux/modules/bios/*.c32 mnt/boot/syslinux/
+
+# Create config
+sudo tee mnt/boot/syslinux/syslinux.cfg >/dev/null <<EOF
+UI menu.c32
+MENU TITLE EditOS Boot Menu
+TIMEOUT 50
+DEFAULT gui
+
+LABEL gui
+    MENU LABEL EditOS (GUI Mode)
+    KERNEL /boot/bzImage
+    INITRD /boot/initramfs.cpio.gz
+    APPEND console=tty0 mode=gui quiet
+
+LABEL cli
+    MENU LABEL EditOS (CLI Mode)
+    KERNEL /boot/bzImage
+    INITRD /boot/initramfs.cpio.gz
+    APPEND console=tty0 mode=cli
+EOF
+
+# Install bootloader using system extlinux
+sudo extlinux --install mnt/boot/syslinux
+
+# 10. Cleanup
+sync
+sudo umount mnt
+sudo kpartx -dv "$LOOP"
 sudo losetup -d "$LOOP"
 
-echo "==> Done. EditOS.img is BIOS-only and boots via GRUB."
+echo "==> EditOS BIOS image created successfully!"

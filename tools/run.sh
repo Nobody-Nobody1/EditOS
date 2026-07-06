@@ -40,10 +40,11 @@ run_bios() {
     echo "==> Running EditOS in BIOS mode"
     $QEMU \
         -m 512M \
-        -drive file="$IMAGE",format=raw \
+        -drive file="$IMAGE",format=raw,media=disk \
         -vga std \
         -display sdl \
-        -boot order=c
+        -boot order=c \
+        -serial stdio
 }
 
 run_uefi() {

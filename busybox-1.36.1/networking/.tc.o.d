@@ -194,10 +194,13 @@ tc.o: networking/tc.c /usr/include/stdc-predef.h include/autoconf.h \
  /usr/include/x86_64-linux-gnu/asm/param.h \
  /usr/include/asm-generic/param.h /usr/include/pwd.h /usr/include/grp.h \
  /usr/include/mntent.h /usr/include/x86_64-linux-gnu/sys/statfs.h \
- /usr/include/x86_64-linux-gnu/bits/statfs.h /usr/include/arpa/inet.h \
+ /usr/include/x86_64-linux-gnu/bits/statfs.h /usr/include/utmp.h \
+ /usr/include/x86_64-linux-gnu/bits/utmp.h /usr/include/utmpx.h \
+ /usr/include/x86_64-linux-gnu/bits/utmpx.h /usr/include/arpa/inet.h \
  /usr/include/x86_64-linux-gnu/bits/inet-fortified.h \
- /usr/include/x86_64-linux-gnu/bits/inet-fortified-decl.h \
- include/xatonum.h include/common_bufsiz.h networking/libiproute/utils.h \
+ /usr/include/x86_64-linux-gnu/bits/inet-fortified-decl.h include/pwd_.h \
+ include/grp_.h include/shadow_.h include/xatonum.h \
+ include/common_bufsiz.h networking/libiproute/utils.h \
  networking/libiproute/libnetlink.h /usr/include/linux/netlink.h \
  /usr/include/linux/const.h /usr/include/linux/socket.h \
  /usr/include/linux/rtnetlink.h /usr/include/linux/if_link.h \

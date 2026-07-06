@@ -61,6 +61,7 @@ initramfs:
 
 .PHONY: image
 image: clean initramfs
+	bash ./tools/nuke-loops.sh
 	@IMAGE=$(IMAGE) \
 		INITRAMFS=$(INITRAMFS) \
 		sudo bash $(IMAGE_SCRIPT)
@@ -103,7 +104,7 @@ debug:
 	$(QEMU64) \
 	  -m 512M \
 	  -kernel artifacts/kernel/bzImage \
-	  -initrd artifacts/initramfs.cpio.gz \
+	  -initrd initramfs.cpio.gz \
 	  -serial stdio \
 	  -append "console=ttyS0"
 

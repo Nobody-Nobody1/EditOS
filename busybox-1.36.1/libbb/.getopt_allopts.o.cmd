@@ -1,4 +1,4 @@
-cmd_libbb/getopt_allopts.o := gcc -Wp,-MD,libbb/.getopt_allopts.o.d  -std=gnu99 -Iinclude -Ilibbb  -include include/autoconf.h -D_GNU_SOURCE -DNDEBUG  -DBB_VER='"1.36.1"' -malign-data=abi -Wall -Wshadow -Wwrite-strings -Wundef -Wstrict-prototypes -Wunused -Wunused-parameter -Wunused-function -Wunused-value -Wmissing-prototypes -Wmissing-declarations -Wno-format-security -Wdeclaration-after-statement -Wold-style-definition -finline-limit=0 -fno-builtin-strlen -fomit-frame-pointer -ffunction-sections -fdata-sections -fno-guess-branch-probability -funsigned-char -falign-functions=1 -falign-jumps=1 -falign-labels=1 -falign-loops=1 -fno-unwind-tables -fno-asynchronous-unwind-tables -fno-builtin-printf -Oz    -DKBUILD_BASENAME='"getopt_allopts"'  -DKBUILD_MODNAME='"getopt_allopts"' -c -o libbb/getopt_allopts.o libbb/getopt_allopts.c
+cmd_libbb/getopt_allopts.o := gcc -Wp,-MD,libbb/.getopt_allopts.o.d  -std=gnu99 -Iinclude -Ilibbb  -include include/autoconf.h -D_GNU_SOURCE -DNDEBUG -D_LARGEFILE_SOURCE -D_LARGEFILE64_SOURCE -D_FILE_OFFSET_BITS=64 -DBB_VER='"1.36.1"' -Wno-unused-result -malign-data=abi -Wall -Wshadow -Wwrite-strings -Wundef -Wstrict-prototypes -Wunused -Wunused-parameter -Wunused-function -Wunused-value -Wmissing-prototypes -Wmissing-declarations -Wno-format-security -Wdeclaration-after-statement -Wold-style-definition -finline-limit=0 -fno-builtin-strlen -fomit-frame-pointer -ffunction-sections -fdata-sections -fno-guess-branch-probability -funsigned-char -static-libgcc -falign-functions=1 -falign-jumps=1 -falign-labels=1 -falign-loops=1 -fno-unwind-tables -fno-asynchronous-unwind-tables -fno-builtin-printf -Oz    -DKBUILD_BASENAME='"getopt_allopts"'  -DKBUILD_MODNAME='"getopt_allopts"' -c -o libbb/getopt_allopts.o libbb/getopt_allopts.c
 
 deps_libbb/getopt_allopts.o := \
   libbb/getopt_allopts.c \
@@ -315,9 +315,16 @@ deps_libbb/getopt_allopts.o := \
   /usr/include/mntent.h \
   /usr/include/x86_64-linux-gnu/sys/statfs.h \
   /usr/include/x86_64-linux-gnu/bits/statfs.h \
+  /usr/include/utmp.h \
+  /usr/include/x86_64-linux-gnu/bits/utmp.h \
+  /usr/include/utmpx.h \
+  /usr/include/x86_64-linux-gnu/bits/utmpx.h \
   /usr/include/arpa/inet.h \
   /usr/include/x86_64-linux-gnu/bits/inet-fortified.h \
   /usr/include/x86_64-linux-gnu/bits/inet-fortified-decl.h \
+  include/pwd_.h \
+  include/grp_.h \
+  include/shadow_.h \
   include/xatonum.h \
 
 libbb/getopt_allopts.o: $(deps_libbb/getopt_allopts.o)
