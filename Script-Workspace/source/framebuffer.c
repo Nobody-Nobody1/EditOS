@@ -31,13 +31,23 @@ int main(void) {
         _exit(1);
     }
 
-    uint32_t *connectors = malloc(sizeof(uint32_t) * res.count_connectors);
-    uint32_t *crtcs      = malloc(sizeof(uint32_t) * res.count_crtcs);
-    if (!connectors || !crtcs)
+    /* allocate ALL arrays the kernel may write into */
+    uint32_t *fbs        = res.count_fbs        ? malloc(sizeof(uint32_t) * res.count_fbs)        : NULL;
+    uint32_t *crtcs      = res.count_crtcs      ? malloc(sizeof(uint32_t) * res.count_crtcs)      : NULL;
+    uint32_t *connectors = res.count_connectors ? malloc(sizeof(uint32_t) * res.count_connectors) : NULL;
+    uint32_t *encoders   = res.count_encoders   ? malloc(sizeof(uint32_t) * res.count_encoders)   : NULL;
+
+    if ((res.count_fbs && !fbs) ||
+        (res.count_crtcs && !crtcs) ||
+        (res.count_connectors && !connectors) ||
+        (res.count_encoders && !encoders))
         die("malloc");
 
-    res.connector_id_ptr = (uintptr_t)connectors;
+    res.fb_id_ptr        = (uintptr_t)fbs;
     res.crtc_id_ptr      = (uintptr_t)crtcs;
+    res.connector_id_ptr = (uintptr_t)connectors;
+    res.encoder_id_ptr   = (uintptr_t)encoders;
+
     if (ioctl(fd, DRM_IOCTL_MODE_GETRESOURCES, &res) < 0)
         die("GETRESOURCES (ids)");
 
@@ -64,11 +74,9 @@ int main(void) {
     if (ioctl(fd, DRM_IOCTL_MODE_GETCONNECTOR, &conn) < 0)
         die("GETCONNECTOR (modes)");
 
-    /* Use first mode */
     struct drm_mode_modeinfo mode;
     memcpy(&mode, &modes[0], sizeof(mode));
 
-    /* Create dumb buffer */
     struct drm_mode_create_dumb create = {
         .width  = mode.hdisplay,
         .height = mode.vdisplay,
@@ -81,7 +89,6 @@ int main(void) {
     uint32_t pitch  = create.pitch;
     uint32_t size   = create.size;
 
-    /* Create framebuffer object */
     struct drm_mode_fb_cmd fb = {
         .width  = mode.hdisplay,
         .height = mode.vdisplay,
@@ -93,7 +100,6 @@ int main(void) {
     if (ioctl(fd, DRM_IOCTL_MODE_ADDFB, &fb) < 0)
         die("ADDFB");
 
-    /* Map dumb buffer */
     struct drm_mode_map_dumb map = { .handle = handle };
     if (ioctl(fd, DRM_IOCTL_MODE_MAP_DUMB, &map) < 0)
         die("MAP_DUMB");
@@ -103,7 +109,6 @@ int main(void) {
     if (fbmem == MAP_FAILED)
         die("mmap");
 
-    /* Fill screen with a color (e.g., dark blue) */
     uint32_t color = 0x00204080;
     for (uint32_t y = 0; y < mode.vdisplay; y++) {
         uint8_t *row = fbmem + y * pitch;
@@ -113,19 +118,17 @@ int main(void) {
         }
     }
 
-    /* Set CRTC to use our framebuffer */
     struct drm_mode_crtc crtc = {
-        .crtc_id           = crtcs[0],
-        .fb_id             = fb.fb_id,
+        .crtc_id            = crtcs[0],
+        .fb_id              = fb.fb_id,
         .set_connectors_ptr = (uintptr_t)&conn_id,
-        .count_connectors  = 1,
-        .mode              = mode,
-        .mode_valid        = 1,
+        .count_connectors   = 1,
+        .mode               = mode,
+        .mode_valid         = 1,
     };
     if (ioctl(fd, DRM_IOCTL_MODE_SETCRTC, &crtc) < 0)
         die("SETCRTC");
 
-    /* GUI-only: keep the screen up */
     for (;;)
         pause();
 
