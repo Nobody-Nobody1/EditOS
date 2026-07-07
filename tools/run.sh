@@ -41,7 +41,7 @@ run_bios() {
     $QEMU \
         -m 512M \
         -drive file="$IMAGE",format=raw,media=disk \
-        -vga std \
+        -device virtio-gpu-pci \
         -display sdl \
         -boot order=c \
         -serial stdio

@@ -38,6 +38,8 @@ kernel:
 	fi
 	@cd "$(KERNEL_DIR)" && make -j$$(nproc)
 	@echo "✓ Kernel build complete"
+	@$(MAKE) -s save
+
 
 # =========================================================
 # 1. BusyBox (64-bit only)

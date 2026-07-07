@@ -58,13 +58,13 @@ LABEL gui
     MENU LABEL EditOS (GUI Mode)
     KERNEL /boot/bzImage
     INITRD /boot/initramfs.cpio.gz
-    APPEND console=tty0 mode=gui quiet
+    APPEND console=ttyS0 mode=gui quiet
 
 LABEL cli
     MENU LABEL EditOS (CLI Mode)
     KERNEL /boot/bzImage
     INITRD /boot/initramfs.cpio.gz
-    APPEND console=tty0 mode=cli
+    APPEND console=ttyS0 mode=cli
 EOF
 
 # Install bootloader using system extlinux

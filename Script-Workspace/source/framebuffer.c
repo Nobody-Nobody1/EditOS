@@ -1,93 +1,133 @@
 // FOLDER=userspace/bin/framebuffer
-// EditOS Framebuffer Engine (basic version)
-
+#define _GNU_SOURCE
+#include <fcntl.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <stdint.h>
-#include <unistd.h>
-#include <fcntl.h>
-#include <sys/mman.h>
-#include <linux/fb.h>
+#include <string.h>
 #include <sys/ioctl.h>
+#include <sys/mman.h>
+#include <unistd.h>
 
-static int fb_fd = -1;
-static uint8_t *fb_ptr = NULL;
-static long fb_screensize = 0;
+#include <drm/drm.h>
+#include <drm/drm_mode.h>
 
-static struct fb_var_screeninfo vinfo;
-static struct fb_fix_screeninfo finfo;
-
-int fb_init() {
-    fb_fd = open("/dev/fb0", O_RDWR);
-    if (fb_fd < 0) {
-        perror("open /dev/fb0");
-        return -1;
-    }
-
-    if (ioctl(fb_fd, FBIOGET_FSCREENINFO, &finfo)) {
-        perror("FBIOGET_FSCREENINFO");
-        return -1;
-    }
-
-    if (ioctl(fb_fd, FBIOGET_VSCREENINFO, &vinfo)) {
-        perror("FBIOGET_VSCREENINFO");
-        return -1;
-    }
-
-    fb_screensize = vinfo.yres * finfo.line_length;
-
-    fb_ptr = mmap(0, fb_screensize, PROT_READ | PROT_WRITE, MAP_SHARED, fb_fd, 0);
-    if ((intptr_t)fb_ptr == -1) {
-        perror("mmap framebuffer");
-        return -1;
-    }
-
-    return 0;
+static void die(const char *msg) {
+    perror(msg);
+    _exit(1);
 }
 
-void fb_putpixel(int x, int y, uint32_t color) {
-    if (x < 0 || y < 0 || x >= vinfo.xres || y >= vinfo.yres) return;
+int main(void) {
+    int fd = open("/dev/dri/card0", O_RDWR | O_CLOEXEC);
+    if (fd < 0)
+        die("open /dev/dri/card0");
 
-    long location = (x * (vinfo.bits_per_pixel / 8)) + (y * finfo.line_length);
+    struct drm_mode_card_res res = {0};
+    if (ioctl(fd, DRM_IOCTL_MODE_GETRESOURCES, &res) < 0)
+        die("GETRESOURCES (counts)");
 
-    if (vinfo.bits_per_pixel == 32) {
-        *((uint32_t*)(fb_ptr + location)) = color;
+    if (res.count_connectors == 0 || res.count_crtcs == 0) {
+        fprintf(stderr, "No connectors or CRTCs\n");
+        _exit(1);
     }
-}
 
-void fb_fill(uint32_t color) {
-    for (int y = 0; y < vinfo.yres; y++) {
-        for (int x = 0; x < vinfo.xres; x++) {
-            fb_putpixel(x, y, color);
+    uint32_t *connectors = malloc(sizeof(uint32_t) * res.count_connectors);
+    uint32_t *crtcs      = malloc(sizeof(uint32_t) * res.count_crtcs);
+    if (!connectors || !crtcs)
+        die("malloc");
+
+    res.connector_id_ptr = (uintptr_t)connectors;
+    res.crtc_id_ptr      = (uintptr_t)crtcs;
+    if (ioctl(fd, DRM_IOCTL_MODE_GETRESOURCES, &res) < 0)
+        die("GETRESOURCES (ids)");
+
+    /* Pick first connector */
+    uint32_t conn_id = connectors[0];
+
+    struct drm_mode_get_connector conn = {
+        .connector_id = conn_id,
+    };
+    if (ioctl(fd, DRM_IOCTL_MODE_GETCONNECTOR, &conn) < 0)
+        die("GETCONNECTOR (counts)");
+
+    if (conn.count_modes == 0) {
+        fprintf(stderr, "No modes on connector\n");
+        _exit(1);
+    }
+
+    struct drm_mode_modeinfo *modes =
+        malloc(sizeof(struct drm_mode_modeinfo) * conn.count_modes);
+    if (!modes)
+        die("malloc modes");
+
+    conn.modes_ptr = (uintptr_t)modes;
+    if (ioctl(fd, DRM_IOCTL_MODE_GETCONNECTOR, &conn) < 0)
+        die("GETCONNECTOR (modes)");
+
+    /* Use first mode */
+    struct drm_mode_modeinfo mode;
+    memcpy(&mode, &modes[0], sizeof(mode));
+
+    /* Create dumb buffer */
+    struct drm_mode_create_dumb create = {
+        .width  = mode.hdisplay,
+        .height = mode.vdisplay,
+        .bpp    = 32,
+    };
+    if (ioctl(fd, DRM_IOCTL_MODE_CREATE_DUMB, &create) < 0)
+        die("CREATE_DUMB");
+
+    uint32_t handle = create.handle;
+    uint32_t pitch  = create.pitch;
+    uint32_t size   = create.size;
+
+    /* Create framebuffer object */
+    struct drm_mode_fb_cmd fb = {
+        .width  = mode.hdisplay,
+        .height = mode.vdisplay,
+        .pitch  = pitch,
+        .bpp    = 32,
+        .depth  = 24,
+        .handle = handle,
+    };
+    if (ioctl(fd, DRM_IOCTL_MODE_ADDFB, &fb) < 0)
+        die("ADDFB");
+
+    /* Map dumb buffer */
+    struct drm_mode_map_dumb map = { .handle = handle };
+    if (ioctl(fd, DRM_IOCTL_MODE_MAP_DUMB, &map) < 0)
+        die("MAP_DUMB");
+
+    uint8_t *fbmem = mmap(NULL, size, PROT_READ | PROT_WRITE,
+                          MAP_SHARED, fd, map.offset);
+    if (fbmem == MAP_FAILED)
+        die("mmap");
+
+    /* Fill screen with a color (e.g., dark blue) */
+    uint32_t color = 0x00204080;
+    for (uint32_t y = 0; y < mode.vdisplay; y++) {
+        uint8_t *row = fbmem + y * pitch;
+        for (uint32_t x = 0; x < mode.hdisplay; x++) {
+            uint32_t *pixel = (uint32_t *)(row + x * 4);
+            *pixel = color;
         }
     }
-}
 
-void fb_draw_rect(int x, int y, int w, int h, uint32_t color) {
-    for (int yy = y; yy < y + h; yy++) {
-        for (int xx = x; xx < x + w; xx++) {
-            fb_putpixel(xx, yy, color);
-        }
-    }
-}
+    /* Set CRTC to use our framebuffer */
+    struct drm_mode_crtc crtc = {
+        .crtc_id           = crtcs[0],
+        .fb_id             = fb.fb_id,
+        .set_connectors_ptr = (uintptr_t)&conn_id,
+        .count_connectors  = 1,
+        .mode              = mode,
+        .mode_valid        = 1,
+    };
+    if (ioctl(fd, DRM_IOCTL_MODE_SETCRTC, &crtc) < 0)
+        die("SETCRTC");
 
-void fb_close() {
-    if (fb_ptr) munmap(fb_ptr, fb_screensize);
-    if (fb_fd >= 0) close(fb_fd);
-}
+    /* GUI-only: keep the screen up */
+    for (;;)
+        pause();
 
-int main() {
-    if (fb_init() < 0) {
-        printf("Framebuffer init failed.\n");
-        return 1;
-    }
-
-    // Test: fill screen with dark gray
-    fb_fill(0x222222);
-
-    // Test: draw a blue rectangle
-    fb_draw_rect(50, 50, 200, 100, 0x0033CC);
-
-    fb_close();
     return 0;
 }

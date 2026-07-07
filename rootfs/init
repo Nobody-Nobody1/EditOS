@@ -44,7 +44,7 @@ case "$CMDLINE" in
         ;;
     *mode=gui*)
         echo "=== EditOS GUI Mode ==="
-        /userspace/bin/framebuffer
+        /userspace/bin/framebuffer/framebuffer
         ;;
     *)
         echo "=== EditOS INITRAMFS-Only Mode ==="
