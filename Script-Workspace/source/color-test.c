@@ -1,4 +1,4 @@
-// FOLDER=userspace/bin/framebuffer
+// FOLDER=userspace/bin/tests
 #include "framebufferlib.h"
 #include <stdio.h>
 #include <unistd.h>

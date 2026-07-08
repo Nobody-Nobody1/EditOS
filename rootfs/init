@@ -60,7 +60,7 @@ case "$CMDLINE" in
 
         echo "Framebuffer ready: $RES"
 
-        /userspace/bin/framebuffer/framebuffer
+        /userspace/bin/tests/color-test
         echo "framebuffer finished, dropping to shell"
         exec setsid $BB cttyhack $BB sh
         ;;
