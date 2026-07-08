@@ -21,18 +21,18 @@ int fb_init(framebuffer_t *fb) {
     fb->height = fb->var.yres;
     fb->bpp    = fb->var.bits_per_pixel;
 
-    // Try sysfs stride first
+    // Try sysfs stride first (most accurate)
     FILE *f = fopen("/sys/class/graphics/fb0/stride", "r");
     if (f) {
         fscanf(f, "%d", &fb->pitch);
         fclose(f);
     }
 
-    // Fallback if sysfs not available
+    // Fallback to fix.line_length
     if (fb->pitch <= 0)
         fb->pitch = fb->fix.line_length;
 
-    // Final fallback
+    // Final fallback: compute pitch manually
     if (fb->pitch <= 0)
         fb->pitch = fb->width * (fb->bpp / 8);
 
@@ -42,6 +42,12 @@ int fb_init(framebuffer_t *fb) {
                        PROT_READ | PROT_WRITE,
                        MAP_SHARED,
                        fb->fb_fd, 0);
+
+    if (fb->fb_addr == MAP_FAILED) {
+        perror("mmap framebuffer");
+        close(fb->fb_fd);
+        return -1;
+    }
 
     printf("Framebuffer initialized:\n");
     printf("  Resolution: %dx%d\n", fb->width, fb->height);
@@ -66,17 +72,16 @@ void fb_putpixel(framebuffer_t *fb, int x, int y, uint32_t color) {
     uint8_t *addr = fb->fb_addr + y * fb->pitch + x * (fb->bpp / 8);
 
     switch (fb->bpp) {
-        case 32: {
-            uint32_t *p = (uint32_t *)addr;
-            *p = color;
+        case 32:
+            *(uint32_t *)addr = color;
             break;
-        }
-        case 24: {
+
+        case 24:
             addr[0] = (color >> 0) & 0xFF;   // B
             addr[1] = (color >> 8) & 0xFF;   // G
             addr[2] = (color >> 16) & 0xFF;  // R
             break;
-        }
+
         case 16: { // RGB565
             uint16_t r = (color >> 19) & 0x1F;
             uint16_t g = (color >> 10) & 0x3F;
@@ -85,10 +90,7 @@ void fb_putpixel(framebuffer_t *fb, int x, int y, uint32_t color) {
             *(uint16_t *)addr = rgb565;
             break;
         }
-        case 8: {
-            *addr = (uint8_t)color;
-            break;
-        }
+
         default:
             break;
     }
@@ -101,11 +103,11 @@ void fb_fill(framebuffer_t *fb, uint32_t color) {
         switch (fb->bpp) {
             case 32: {
                 uint32_t *p = (uint32_t *)row;
-                for (int x = 0; x < fb->width; x++) {
+                for (int x = 0; x < fb->width; x++)
                     p[x] = color;
-                }
                 break;
             }
+
             case 24: {
                 for (int x = 0; x < fb->width; x++) {
                     uint8_t *px = row + x * 3;
@@ -115,23 +117,17 @@ void fb_fill(framebuffer_t *fb, uint32_t color) {
                 }
                 break;
             }
+
             case 16: {
                 uint16_t r = (color >> 19) & 0x1F;
                 uint16_t g = (color >> 10) & 0x3F;
                 uint16_t b = (color >> 3)  & 0x1F;
                 uint16_t rgb565 = (r << 11) | (g << 5) | b;
                 uint16_t *p = (uint16_t *)row;
-                for (int x = 0; x < fb->width; x++) {
+                for (int x = 0; x < fb->width; x++)
                     p[x] = rgb565;
-                }
                 break;
             }
-            case 8: {
-                memset(row, (uint8_t)color, fb->pitch);
-                break;
-            }
-            default:
-                break;
         }
     }
 }

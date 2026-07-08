@@ -11,8 +11,8 @@ typedef struct {
 
     int width;
     int height;
-    int bpp;
-    int pitch;
+    int bpp;        // bits per pixel
+    int pitch;      // bytes per scanline
 
     long fb_size;
     uint8_t *fb_addr;
@@ -21,8 +21,8 @@ typedef struct {
 int fb_init(framebuffer_t *fb);
 void fb_close(framebuffer_t *fb);
 
-void fb_fill(framebuffer_t *fb, uint32_t color);
 void fb_putpixel(framebuffer_t *fb, int x, int y, uint32_t color);
+void fb_fill(framebuffer_t *fb, uint32_t color);
 void fb_rect(framebuffer_t *fb, int x, int y, int w, int h, uint32_t color);
 
 #endif
