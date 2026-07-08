@@ -58,7 +58,7 @@ LABEL gui
     MENU LABEL EditOS (GUI Mode)
     KERNEL /boot/bzImage
     INITRD /boot/initramfs.cpio.gz
-    APPEND console=ttyS0 mode=gui quiet
+    APPEND console=ttyS0 mode=gui video=vesafb:off vga=0x318 quiet
 
 LABEL cli
     MENU LABEL EditOS (CLI Mode)

@@ -9,8 +9,8 @@ BB="/bin/busybox64"
 export PATH=/bin:/bin/busybox:/sbin:/userspace/bin/custom
 
 panic_shell() {
-    echo "Init failed — dropping to emergency shell"
-    exec setsid $BB cttyhack $BB sh
+    echo "Init failed"
+    sleep 999999999
 }
 
 # Mount core kernel filesystems
@@ -42,10 +42,29 @@ case "$CMDLINE" in
             setsid $BB cttyhack $BB sh
         done
         ;;
+
     *mode=gui*)
-        echo "=== EditOS GUI Mode ==="
+        $BB rm -f /dev/tty0
+
+        echo "Waiting for framebuffer..."
+
+        while [ ! -f /sys/class/graphics/fb0/virtual_size ]; do
+            sleep 0.1
+        done
+
+        RES="$(cat /sys/class/graphics/fb0/virtual_size 2>/dev/null)"
+        while [ "$RES" = "0,0" ] || [ -z "$RES" ]; do
+            sleep 0.1
+            RES="$(cat /sys/class/graphics/fb0/virtual_size 2>/dev/null)"
+        done
+
+        echo "Framebuffer ready: $RES"
+
         /userspace/bin/framebuffer/framebuffer
+        echo "framebuffer finished, dropping to shell"
+        exec setsid $BB cttyhack $BB sh
         ;;
+
     *)
         echo "=== EditOS INITRAMFS-Only Mode ==="
         exec setsid $BB cttyhack $BB sh

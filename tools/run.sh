@@ -44,7 +44,7 @@ run_bios() {
         -device virtio-gpu-pci \
         -display sdl \
         -boot order=c \
-        -serial stdio
+        -serial mon:stdio
 }
 
 run_uefi() {
@@ -55,7 +55,7 @@ run_uefi() {
         -device nvme,serial=deadbeef \
         -drive file="$IMAGE",format=raw,if=none,id=nvme \
         -device nvme-ns,drive=nvme \
-        -vga std \
+        -device virtio-gpu-pci \
         -display sdl \
         -boot order=d
 }
