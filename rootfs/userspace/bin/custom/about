@@ -1,7 +1,15 @@
 #!/bin/sh
 
-echo ""
+echo
 echo "=== About EditOS ==="
-echo "Author: Nobody_Nobody1"
-echo "Description: A tiny 64-bit Linux-based OS built with Syslinux V6.03, Busybox V1.36.1 and Linux Kernel V6.6.7."
-echo ""
+echo "Author      : Nobody_Nobody1"
+echo "Architecture: x86_64"
+echo "Kernel      : Linux 6.6.7"
+echo "Bootloader  : Syslinux 6.04"
+echo "Userland    : BusyBox 1.36.1"
+echo
+echo "Description:"
+echo "EditOS is a custom Linux-based operating system"
+echo "built from a manually configured Linux kernel,"
+echo "BusyBox userspace, initramfs, and Syslinux."
+echo
