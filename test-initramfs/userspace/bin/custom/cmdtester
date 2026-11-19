@@ -1,0 +1,42 @@
+#!/bin/sh
+
+echo "=== EditOS Custom Command Checker ==="
+echo
+
+for cmd in /userspace/bin/custom/*; do
+    # Extract filename manually (BusyBox-safe)
+    name="$cmd"
+    case "$name" in
+        */*) name="${name##*/}" ;;
+    esac
+
+    # Skip self
+    case "$name" in
+        cmdtester) continue ;;
+    esac
+
+    echo "Checking: $name"
+
+    # Try running the command
+    "$cmd" >/dev/null 2>&1
+    rc=$?
+
+    case "$rc" in
+        0)
+            echo "  OK: $name ran successfully"
+            ;;
+        127)
+            echo "  ERROR: $name -> command not found"
+            ;;
+        126)
+            echo "  ERROR: $name -> permission denied"
+            ;;
+        *)
+            echo "  WARN: $name returned exit code $rc"
+            ;;
+    esac
+
+    echo
+done
+
+echo "=== Done ==="

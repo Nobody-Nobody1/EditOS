@@ -35,4 +35,4 @@ check_exec() {
 }
 
 # Only test the unified initramfs
-test_one "artifacts/initramfs.cpio.gz"
+test_one "initramfs.cpio.gz"

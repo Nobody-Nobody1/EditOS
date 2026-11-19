@@ -56,6 +56,7 @@ run_uefi() {
         -drive file="$IMAGE",format=raw,if=none,id=nvme \
         -device nvme-ns,drive=nvme \
         -device virtio-gpu-pci \
+        -vga none \
         -display sdl \
         -boot order=d
 }

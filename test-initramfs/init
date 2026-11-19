@@ -1,53 +1,72 @@
-#!/bin/busybox/sh
+#!/bin/sh
 
 # ============================
 #        EditOS init
 # ============================
 
-# Detect boot mode
-if [ -d /sys/firmware/efi ]; then
-    BOOTMODE="uefi"
-else
-    BOOTMODE="bios"
-fi
+BB="/bin/busybox64"
+# PATH for BusyBox applets + your custom commands
+export PATH=/bin:/bin/busybox:/sbin:/userspace/bin/custom
 
-echo "EditOS boot mode: $BOOTMODE"
+panic_shell() {
+    echo "Init failed"
+    sleep 999999999
+}
 
 # Mount core kernel filesystems
-mount -t proc proc /proc
-mount -t sysfs sysfs /sys
-mount -t devtmpfs devtmpfs /dev
+$BB mount -t proc proc /proc || panic_shell
+$BB mount -t sysfs sysfs /sys || panic_shell
+$BB mount -t devtmpfs devtmpfs /dev || panic_shell
 
-# Essential TTYs
-[ -e /dev/console ] || mknod /dev/console c 5 1
-[ -e /dev/tty ]     || mknod /dev/tty     c 5 0
-[ -e /dev/tty0 ]    || mknod /dev/tty0    c 4 0
-[ -e /dev/ttyS0 ]   || mknod /dev/ttyS0   c 4 64
+# Ensure essential TTY devices exist
+[ -e /dev/console ] || $BB mknod /dev/console c 5 1
+[ -e /dev/tty ]     || $BB mknod /dev/tty     c 5 0
+[ -e /dev/tty0 ]    || $BB mknod /dev/tty0    c 4 0
 
 # Pseudo-terminals
-mkdir -p /dev/pts
-mount -t devpts devpts /dev/pts
+$BB mkdir -p /dev/pts
+$BB mount -t devpts devpts /dev/pts || panic_shell
 
-# Hotplug + mdev
-if [ -w /proc/sys/kernel/hotplug ]; then
-    echo /bin/mdev > /proc/sys/kernel/hotplug
-fi
-mdev -s
+# Hotplug handler + populate /dev
+$BB mdev -s
 
-# PATH
-PATH=/bin:/userspace/bin/custom
+# Ensure console still exists after mdev repopulates /dev
+[ -e /dev/console ] || $BB mknod /dev/console c 5 1
 
-# BIOS uses VGA console → tty0
-# UEFI uses framebuffer → console device
-if [ "$BOOTMODE" = "uefi" ]; then
-    CONSOLE="/dev/console"
-else
-    CONSOLE="/dev/tty0"
-fi
+CMDLINE="$(cat /proc/cmdline)"
 
-echo "Using console: $CONSOLE"
+case "$CMDLINE" in
+    *mode=cli*)
+        echo "=== EditOS CLI Mode ==="
+        while true; do
+            setsid $BB cttyhack $BB sh
+        done
+        ;;
 
-while true; do
-    echo "=== EditOS CLI Mode ==="
-    setsid cttyhack /bin/sh
-done
+    *mode=gui*)
+        $BB rm -f /dev/tty0
+
+        echo "Waiting for framebuffer..."
+
+        while [ ! -f /sys/class/graphics/fb0/virtual_size ]; do
+            sleep 0.1
+        done
+
+        RES="$(cat /sys/class/graphics/fb0/virtual_size 2>/dev/null)"
+        while [ "$RES" = "0,0" ] || [ -z "$RES" ]; do
+            sleep 0.1
+            RES="$(cat /sys/class/graphics/fb0/virtual_size 2>/dev/null)"
+        done
+
+        echo "Framebuffer ready: $RES"
+
+        /userspace/bin/tests/color-test
+        echo "framebuffer finished, dropping to shell"
+        exec setsid $BB cttyhack $BB sh
+        ;;
+
+    *)
+        echo "=== EditOS INITRAMFS-Only Mode ==="
+        exec setsid $BB cttyhack $BB sh
+        ;;
+esac
