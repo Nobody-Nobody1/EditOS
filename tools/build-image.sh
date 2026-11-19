@@ -64,7 +64,7 @@ LABEL cli
     MENU LABEL EditOS (CLI Mode)
     KERNEL /boot/bzImage
     INITRD /boot/initramfs.cpio.gz
-    APPEND console=ttyS0 mode=cli
+    APPEND console=tty0 mode=cli
 EOF
 
 # Install bootloader using system extlinux
