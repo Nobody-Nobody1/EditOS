@@ -6,13 +6,9 @@ DEST = "./artifacts"
 
 SEARCH_MAP = {
     "kernel": [
-        ".config",
         "bzImage",
         "vmlinux",
         "System.map"
-    ],
-    "busybox-1.36.1": [
-        ".config"
     ]
 }
 
@@ -31,20 +27,12 @@ def main():
         shutil.rmtree(DEST)
 
     os.makedirs(os.path.join(DEST, "kernel"), exist_ok=True)
-    os.makedirs(os.path.join(DEST, "busybox"), exist_ok=True)
 
     print("\n=== Searching in: ./kernel ===")
     for filename in SEARCH_MAP["kernel"]:
         ok = find_and_copy("./kernel", filename, "./artifacts/kernel")
         if not ok:
             exit(1)
-    
-    print("\n=== Searching in: ./busybox-1.36.1 ===")
-    for filename in SEARCH_MAP["busybox-1.36.1"]:
-        ok = find_and_copy("./busybox-1.36.1", filename, "./artifacts/busybox")
-        if not ok:
-            exit(1)
-
 
     print("\n=== Artifact saving complete ===")
 
