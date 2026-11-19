@@ -1,5 +1,5 @@
 # =========================================================
-# EditOS UEFI-only Makefile
+# EditOS Makefile
 # =========================================================
 
 IMAGE = EditOS.img
@@ -142,3 +142,46 @@ full:
 	@$(MAKE) -s image
 	@$(MAKE) -s run-bios
 # uefi will be added later
+
+.PHONY: deps
+deps:
+	sudo apt update && sudo apt install -y \
+    build-essential \
+    gcc \
+    make \
+    flex \
+    bison \
+    bc \
+    cpio \
+    parted \
+    kpartx \
+    dosfstools \
+    e2fsprogs \
+    mtools \
+    syslinux \
+    syslinux-common \
+    extlinux \
+    ovmf \
+    qemu-system-x86 \
+    qemu-utils \
+    libssl-dev \
+    libelf-dev \
+    libncurses-dev \
+    pkg-config \
+    xz-utils \
+    unzip \
+    wget \
+    curl
+
+.PHONY: help
+
+help:
+	@echo "EditOS Build Targets"
+	@echo ""
+	@echo "  make deps          Install host dependencies"
+	@echo "  make kernel        Build Linux kernel"
+	@echo "  make initramfs     Build initramfs"
+	@echo "  make image         Build bootable image"
+	@echo "  make run-bios      Run EditOS in BIOS mode"
+	@echo "  make run-uefi      Run EditOS in UEFI mode"
+	@echo "  make full          Run complete build pipeline"
