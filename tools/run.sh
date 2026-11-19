@@ -37,14 +37,13 @@ fi
 bash ./tools/nuke-loops.sh
 
 run_bios() {
-    echo "==> Running EditOS in BIOS mode"
     $QEMU \
         -m 512M \
         -drive file="$IMAGE",format=raw,media=disk \
-        -device virtio-gpu-pci \
-        -display sdl \
         -boot order=c \
-        -serial mon:stdio
+        -serial mon:stdio \
+        -display sdl \
+        -device virtio-gpu-pci
 }
 
 run_uefi() {
