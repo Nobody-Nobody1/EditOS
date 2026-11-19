@@ -58,7 +58,7 @@ initramfs:
 	@INITRAMFS_NAME=$(INITRAMFS) sudo bash ./tools/build-initramfs.sh
 
 # =========================================================
-# 3. UEFI-only Image
+# 3. EditOS Image
 # =========================================================
 
 .PHONY: image
