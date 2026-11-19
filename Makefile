@@ -6,7 +6,7 @@ IMAGE = EditOS.img
 
 BUSYBOX_SCRIPT_64 = ./tools/build-busybox-64.sh
 
-INITRAMFS = artifacts/initramfs.cpio.gz
+INITRAMFS = initramfs.cpio.gz
 IMAGE_SCRIPT = ./tools/build-image.sh
 
 UNAME_S := $(shell uname -s)
@@ -135,6 +135,7 @@ save:
 .PHONY: full
 full:
 	@$(MAKE) -s kernel
+	@$(MAKE) -s busybox
 	@$(MAKE) -s save
 	@$(MAKE) -s clean
 	@$(MAKE) -s initramfs

@@ -2,7 +2,7 @@
 set -e
 
 IMAGE="${IMAGE:-EditOS.img}"
-INITRAMFS="initramfs.cpio.gz"
+INITRAMFS="${INITRAMFS_NAME:-initramfs.cpio.gz}"
 KERNEL="artifacts/kernel/bzImage"
 
 echo "==> Building BIOS-bootable EditOS disk image"
