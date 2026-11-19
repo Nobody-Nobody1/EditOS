@@ -173,6 +173,18 @@ deps:
     wget \
     curl
 
+.PHONY: save-configs
+
+save-configs:
+	cp kernel/64-bit/linux-6.6.7-64/.config configs/linux.config
+	cp busybox-1.36.1/.config configs/busybox.config
+
+.PHONY: restore-configs
+
+restore-configs:
+	cp configs/linux.config kernel/64-bit/linux-6.6.7-64/.config
+	cp configs/busybox.config busybox-1.36.1/.config
+
 .PHONY: help
 
 help:
