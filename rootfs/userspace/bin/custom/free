@@ -1,2 +1,9 @@
 #!/bin/sh
-cat /proc/meminfo
+
+while read line; do
+    case "$line" in
+        MemTotal:*|MemFree:*|MemAvailable:*)
+            echo "$line"
+            ;;
+    esac
+done < /proc/meminfo
